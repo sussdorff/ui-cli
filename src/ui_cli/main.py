@@ -4,6 +4,7 @@ import typer
 
 from ui_cli import __version__
 from ui_cli.commands import (
+    api,
     devices,
     groups,
     hosts,
@@ -15,6 +16,7 @@ from ui_cli.commands import (
     status,
     version,
 )
+from ui_cli.commands.local import firewall
 
 # Create main app
 app = typer.Typer(
@@ -25,6 +27,8 @@ app = typer.Typer(
 )
 
 # Register command groups
+api.app.add_typer(firewall.official, name="firewall")
+app.add_typer(api.app, name="api")
 app.add_typer(status.app, name="status")
 app.add_typer(hosts.app, name="hosts")
 app.add_typer(sites.app, name="sites")

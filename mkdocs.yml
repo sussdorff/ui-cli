@@ -77,6 +77,7 @@ nav:
   - Configuration: configuration.md
   - Commands:
     - Overview: commands/index.md
+    - Network API and macOS approval: commands/network-api.md
     - Cloud API: commands/cloud.md
     - Local Controller: commands/local.md
     - Client Groups: groups.md

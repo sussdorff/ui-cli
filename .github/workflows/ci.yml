@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  approval:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the macOS approval helper without a controller or an enrolled key
+        run: swift test --package-path src/ui_cli/approval
+
   test:
     runs-on: ubuntu-latest
 

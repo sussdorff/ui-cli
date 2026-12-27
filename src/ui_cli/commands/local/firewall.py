@@ -1,33 +1,27 @@
-"""Firewall commands for local controller.
-
-Modern UniFi controllers (UniFi OS / Network 9+) use a zone-based firewall:
-policies describe traffic *from one zone to another* and are served from the
-v2 ``/firewall-policies`` API. The classic ``/rest/firewallrule`` ruleset model
-(LAN_IN, WAN_OUT, ...) is deprecated on these controllers -- GET still answers
-with an empty list, but creates are rejected with ``api.err.InvalidValue``.
-
-The ``add`` and ``list`` commands therefore operate on zone-based policies.
-Source/destination zones are resolved automatically from the given host IPs
-(via the network each IP belongs to), with ``--src-zone`` / ``--dst-zone`` as
-explicit overrides.
-"""
+"""Plan official firewall changes and retain legacy read-only table views."""
 
 import ipaddress
 from typing import Annotated, Any
 
 import typer
 
+from ui_cli.commands.api import Out, command, emit, private_file, show_plan
 from ui_cli.local_client import LocalAPIError, UniFiLocalClient
+from ui_cli.network import plans
+from ui_cli.network.client import Network
+from ui_cli.network.contract import NetworkError, Object, identifier, read_request
 from ui_cli.output import (
     OutputFormat,
     console,
     output_csv,
     output_json,
     print_error,
-    print_success,
 )
 
 app = typer.Typer(name="firewall", help="Firewall rules and groups", no_args_is_help=True)
+
+
+official = typer.Typer(help="Zone firewall policies and snapshots.", no_args_is_help=True)
 
 
 # Map user-facing actions to the zone-policy action enum.
@@ -40,10 +34,6 @@ ACTION_MAP = {
 }
 
 VALID_PROTOCOLS = {"all", "tcp", "udp", "tcp_udp", "icmp", "icmpv6"}
-
-# Default ordering hint for new user policies. The controller re-assigns the
-# effective index within the zone pair, so this is only a starting point.
-DEFAULT_POLICY_INDEX = 10000
 
 
 def format_policy_action(action: str) -> tuple[str, str]:
@@ -63,7 +53,7 @@ def normalize_action(action: str) -> str:
     normalized = ACTION_MAP.get(action.lower())
     if normalized is None:
         valid = ", ".join(sorted(set(ACTION_MAP)))
-        raise ValueError(f"Unsupported action '{action}'. Valid actions: {valid}")
+        raise NetworkError(f"Unsupported action '{action}'. Valid actions: {valid}")
     return normalized
 
 
@@ -76,7 +66,7 @@ def normalize_protocol(protocol: str) -> str:
         normalized = "tcp_udp"
     if normalized not in VALID_PROTOCOLS:
         valid = ", ".join(sorted(VALID_PROTOCOLS))
-        raise ValueError(f"Unsupported protocol '{protocol}'. Valid protocols: {valid}")
+        raise NetworkError(f"Unsupported protocol '{protocol}'. Valid protocols: {valid}")
     return normalized
 
 
@@ -94,10 +84,10 @@ def normalize_policy_ip(value: str | None, label: str) -> str | None:
     try:
         network = ipaddress.ip_network(text, strict=False)
     except ValueError as exc:
-        raise ValueError(f"Invalid {label} address '{value}'") from exc
+        raise NetworkError(f"Invalid {label} address '{value}'") from exc
 
     if network.prefixlen != network.max_prefixlen:
-        raise ValueError(
+        raise NetworkError(
             f"{label.capitalize()} '{value}' is a subnet. Zone-based policies "
             f"created by this CLI match single host IPs - pass a host address "
             f"(e.g. 192.168.2.120) or use --{label}-zone for a whole zone."
@@ -110,165 +100,25 @@ def normalize_port(value: str | None, label: str) -> str | None:
     if value is None or value.strip().lower() in ("", "any", "*"):
         return None
 
-    parts = [part.strip() for part in value.split(",") if part.strip()]
-    if not parts:
-        return None
+    parts = [part.strip() for part in value.split(",")]
 
     for part in parts:
         if "-" in part:
             start, end = part.split("-", 1)
             if not start.isdigit() or not end.isdigit():
-                raise ValueError(f"Invalid {label} port range '{part}'")
+                raise NetworkError(f"Invalid {label} port range '{part}'")
             start_int = int(start)
             end_int = int(end)
             if start_int < 1 or end_int > 65535 or start_int > end_int:
-                raise ValueError(f"Invalid {label} port range '{part}'")
+                raise NetworkError(f"Invalid {label} port range '{part}'")
         else:
             if not part.isdigit():
-                raise ValueError(f"Invalid {label} port '{part}'")
+                raise NetworkError(f"Invalid {label} port '{part}'")
             port_int = int(part)
             if port_int < 1 or port_int > 65535:
-                raise ValueError(f"Invalid {label} port '{part}'")
+                raise NetworkError(f"Invalid {label} port '{part}'")
 
     return ",".join(parts)
-
-
-def derive_ip_version(src_ip: str | None, dst_ip: str | None) -> str:
-    """Derive the policy ip_version from the supplied host IPs."""
-    versions = {ipaddress.ip_address(ip).version for ip in (src_ip, dst_ip) if ip}
-    if versions == {4}:
-        return "IPV4"
-    if versions == {6}:
-        return "IPV6"
-    return "BOTH"
-
-
-def find_zone(identifier: str, zones: list[dict[str, Any]]) -> dict[str, Any]:
-    """Find a zone by display name or zone key (case-insensitive)."""
-    ident = identifier.strip().lower()
-    for zone in zones:
-        if zone.get("name", "").lower() == ident or zone.get("zone_key", "").lower() == ident:
-            return zone
-
-    matches = [z for z in zones if ident in z.get("name", "").lower()]
-    if len(matches) == 1:
-        return matches[0]
-
-    available = ", ".join(sorted(z.get("name", "") for z in zones)) or "(none)"
-    raise ValueError(f"Unknown firewall zone '{identifier}'. Available zones: {available}")
-
-
-def resolve_zone_for_ip(
-    ip: str,
-    networks: list[dict[str, Any]],
-    zones: list[dict[str, Any]],
-) -> dict[str, Any] | None:
-    """Resolve the firewall zone that owns the network containing ``ip``."""
-    net_to_zone: dict[str, dict[str, Any]] = {}
-    for zone in zones:
-        for network_id in zone.get("network_ids") or []:
-            net_to_zone[network_id] = zone
-
-    address = ipaddress.ip_address(ip)
-    for network in networks:
-        for subnet_field in ("ip_subnet", "ipv6_subnet"):
-            subnet = network.get(subnet_field)
-            if not subnet:
-                continue
-            try:
-                if address in ipaddress.ip_network(subnet, strict=False):
-                    return net_to_zone.get(network.get("_id"))
-            except ValueError:
-                continue
-    return None
-
-
-def resolve_endpoint_zone(
-    zone_option: str | None,
-    ip: str | None,
-    zones: list[dict[str, Any]],
-    networks: list[dict[str, Any]],
-    label: str,
-) -> dict[str, Any]:
-    """Resolve the zone for one endpoint from an override or its host IP."""
-    if zone_option:
-        return find_zone(zone_option, zones)
-    if ip:
-        zone = resolve_zone_for_ip(ip, networks, zones)
-        if zone is not None:
-            return zone
-        raise ValueError(
-            f"Could not map {label} IP {ip} to a firewall zone. Pass --{label}-zone explicitly."
-        )
-    raise ValueError(
-        f"{label.capitalize()} zone is required for zone-based policies. "
-        f"Pass --{label}-zone (or a --{label} host IP that maps to a zone)."
-    )
-
-
-def build_policy_endpoint(
-    ip: str | None,
-    port: str | None,
-    zone_id: str,
-) -> dict[str, Any]:
-    """Build a source/destination sub-object for a zone policy."""
-    endpoint: dict[str, Any] = {
-        "zone_id": zone_id,
-        "matching_target": "IP" if ip else "ANY",
-        "port_matching_type": "SPECIFIC" if port else "ANY",
-        "match_opposite_ports": False,
-    }
-    if ip:
-        endpoint["matching_target_type"] = "SPECIFIC"
-        endpoint["ips"] = [ip]
-        endpoint["match_opposite_ips"] = False
-    if port:
-        endpoint["port"] = port
-    return endpoint
-
-
-def build_firewall_policy_payload(
-    *,
-    name: str,
-    action: str,
-    protocol: str,
-    src_ip: str | None,
-    dst_ip: str | None,
-    src_port: str | None,
-    dst_port: str | None,
-    src_zone_id: str,
-    dst_zone_id: str,
-    logging: bool,
-    enabled: bool,
-    index: int,
-    ip_version: str,
-) -> dict[str, Any]:
-    """Build a zone-based UniFi firewall policy payload."""
-    if not name.strip():
-        raise ValueError("Rule name cannot be empty")
-
-    if protocol in ("all", "icmp", "icmpv6") and (src_port or dst_port):
-        raise ValueError("Port filters require protocol tcp, udp, or tcp_udp")
-
-    return {
-        "name": name.strip(),
-        "action": action,
-        "enabled": enabled,
-        "protocol": protocol,
-        "logging": logging,
-        "ip_version": ip_version,
-        "connection_state_type": "ALL",
-        "connection_states": [],
-        "create_allow_respond": action == "ALLOW",
-        "icmp_typename": "ANY",
-        "icmp_v6_typename": "ANY",
-        "match_ip_sec": False,
-        "match_opposite_protocol": False,
-        "index": index,
-        "schedule": {"mode": "ALWAYS", "repeat_on_days": [], "time_all_day": False},
-        "source": build_policy_endpoint(src_ip, src_port, src_zone_id),
-        "destination": build_policy_endpoint(dst_ip, dst_port, dst_zone_id),
-    }
 
 
 def format_policy_protocol(policy: dict[str, Any]) -> str:
@@ -276,7 +126,7 @@ def format_policy_protocol(policy: dict[str, Any]) -> str:
     protocol = policy.get("protocol", "all")
     if protocol == "all":
         return "any"
-    return protocol.upper()
+    return str(protocol).upper()
 
 
 def format_policy_endpoint(
@@ -298,212 +148,6 @@ def format_policy_endpoint(
         parts.append(f"port {endpoint['port']}")
 
     return ":".join(parts)
-
-
-def print_policy_summary(
-    policy: dict[str, Any],
-    zone_names: dict[str, str],
-    *,
-    created: bool = True,
-) -> None:
-    """Print a concise created-policy summary."""
-    from rich.table import Table
-
-    title = "Firewall Policy" if created else "Firewall Policy Payload"
-    table = Table(title=title, show_header=False, box=None, padding=(0, 2))
-    table.add_column("Field", style="dim")
-    table.add_column("Value")
-    if created:
-        table.add_row("ID:", policy.get("_id", ""))
-    table.add_row("Name:", policy.get("name", ""))
-    action, action_style = format_policy_action(policy.get("action", ""))
-    table.add_row("Action:", f"[{action_style}]{action}[/{action_style}]")
-    table.add_row("Protocol:", format_policy_protocol(policy))
-    table.add_row("Source:", format_policy_endpoint(policy.get("source", {}), zone_names))
-    table.add_row(
-        "Destination:",
-        format_policy_endpoint(policy.get("destination", {}), zone_names),
-    )
-    table.add_row("Logging:", "Yes" if policy.get("logging", False) else "No")
-    table.add_row("Enabled:", "Yes" if policy.get("enabled", True) else "No")
-
-    if created:
-        print_success(f"Created firewall policy '{policy.get('name', '')}'")
-    console.print(table)
-
-
-@app.command("add")
-def add_rule(
-    name: Annotated[str, typer.Argument(help="Name for the new firewall policy")],
-    action: Annotated[
-        str,
-        typer.Option("--action", "-a", help="Action: accept/allow, drop/block, reject"),
-    ] = "accept",
-    protocol: Annotated[
-        str,
-        typer.Option("--protocol", "-p", help="Protocol: all, tcp, udp, tcp_udp, icmp"),
-    ] = "all",
-    src: Annotated[
-        str | None,
-        typer.Option("--src", help="Source host IPv4/IPv6 address, or any"),
-    ] = None,
-    dst: Annotated[
-        str | None,
-        typer.Option("--dst", help="Destination host IPv4/IPv6 address, or any"),
-    ] = None,
-    src_port: Annotated[
-        str | None,
-        typer.Option("--src-port", help="Source port, list, or range"),
-    ] = None,
-    dst_port: Annotated[
-        str | None,
-        typer.Option("--dst-port", help="Destination port, list, or range"),
-    ] = None,
-    src_zone: Annotated[
-        str | None,
-        typer.Option("--src-zone", help="Source zone (overrides auto-resolution)"),
-    ] = None,
-    dst_zone: Annotated[
-        str | None,
-        typer.Option("--dst-zone", help="Destination zone (overrides auto-resolution)"),
-    ] = None,
-    rule_index: Annotated[
-        int | None,
-        typer.Option(
-            "--rule-index",
-            "--index",
-            help="Ordering hint; the controller re-assigns the effective index",
-        ),
-    ] = None,
-    ruleset: Annotated[
-        str | None,
-        typer.Option(
-            "--ruleset",
-            "-r",
-            help="Deprecated/ignored on zone-based controllers (zones are resolved)",
-        ),
-    ] = None,
-    logging: Annotated[
-        bool,
-        typer.Option("--logging/--no-logging", help="Enable controller logging"),
-    ] = False,
-    enabled: Annotated[
-        bool,
-        typer.Option("--enabled/--disabled", help="Create policy enabled or disabled"),
-    ] = True,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", help="Print the payload without creating the policy"),
-    ] = False,
-    yes: Annotated[
-        bool,
-        typer.Option("--yes", "-y", help="Skip confirmation prompt"),
-    ] = False,
-    output: Annotated[
-        OutputFormat,
-        typer.Option("--output", "-o", help="Output format"),
-    ] = OutputFormat.TABLE,
-) -> None:
-    """Create a zone-based UniFi firewall policy."""
-    from ui_cli.commands.local.utils import run_with_spinner
-
-    try:
-        normalized_action = normalize_action(action)
-        normalized_protocol = normalize_protocol(protocol)
-        normalized_src = normalize_policy_ip(src, "src")
-        normalized_dst = normalize_policy_ip(dst, "dst")
-        normalized_src_port = normalize_port(src_port, "source")
-        normalized_dst_port = normalize_port(dst_port, "destination")
-
-        if normalized_protocol in ("all", "icmp", "icmpv6") and (
-            normalized_src_port or normalized_dst_port
-        ):
-            raise ValueError("Port filters require protocol tcp, udp, or tcp_udp")
-        if not name.strip():
-            raise ValueError("Rule name cannot be empty")
-
-        client = UniFiLocalClient()
-        zones = run_with_spinner(client.get_firewall_zones(), "Fetching firewall zones...")
-        if not zones:
-            raise ValueError(
-                "Controller returned no firewall zones. This controller may not "
-                "use the zone-based firewall."
-            )
-
-        need_networks = (not src_zone and normalized_src) or (not dst_zone and normalized_dst)
-        networks = (
-            run_with_spinner(client.get_networks(), "Fetching networks...") if need_networks else []
-        )
-
-        src_zone_obj = resolve_endpoint_zone(src_zone, normalized_src, zones, networks, "src")
-        dst_zone_obj = resolve_endpoint_zone(dst_zone, normalized_dst, zones, networks, "dst")
-
-        payload = build_firewall_policy_payload(
-            name=name,
-            action=normalized_action,
-            protocol=normalized_protocol,
-            src_ip=normalized_src,
-            dst_ip=normalized_dst,
-            src_port=normalized_src_port,
-            dst_port=normalized_dst_port,
-            src_zone_id=src_zone_obj["_id"],
-            dst_zone_id=dst_zone_obj["_id"],
-            logging=logging,
-            enabled=enabled,
-            index=rule_index if rule_index is not None else DEFAULT_POLICY_INDEX,
-            ip_version=derive_ip_version(normalized_src, normalized_dst),
-        )
-    except ValueError as e:
-        print_error(str(e))
-        raise typer.Exit(1)
-    except LocalAPIError as e:
-        print_error(str(e))
-        raise typer.Exit(1)
-
-    zone_names = {z.get("_id", ""): z.get("name", "") for z in zones}
-
-    # Only surface advisory notes in human (table) output so JSON/CSV stay clean.
-    if ruleset and output == OutputFormat.TABLE:
-        console.print(
-            f"[dim]Note: --ruleset '{ruleset}' is ignored on zone-based "
-            f"controllers; resolved zones "
-            f"{zone_names.get(src_zone_obj['_id'])} -> "
-            f"{zone_names.get(dst_zone_obj['_id'])}.[/dim]"
-        )
-
-    if dry_run:
-        if output == OutputFormat.JSON:
-            output_json(payload)
-        elif output == OutputFormat.CSV:
-            output_csv([payload])
-        else:
-            print_policy_summary(payload, zone_names, created=False)
-        return
-
-    if not yes:
-        confirmed = typer.confirm(
-            f"Create firewall policy '{payload['name']}' "
-            f"({zone_names.get(src_zone_obj['_id'])} -> "
-            f"{zone_names.get(dst_zone_obj['_id'])})?"
-        )
-        if not confirmed:
-            raise typer.Exit(0)
-
-    async def _create():
-        return await client.create_firewall_policy(payload)
-
-    try:
-        created = run_with_spinner(_create(), "Creating firewall policy...")
-    except LocalAPIError as e:
-        print_error(str(e))
-        raise typer.Exit(1)
-
-    if output == OutputFormat.JSON:
-        output_json(created)
-    elif output == OutputFormat.CSV:
-        output_csv([created])
-    else:
-        print_policy_summary(created, zone_names)
 
 
 @app.command("list")
@@ -634,7 +278,7 @@ def list_groups(
     """List firewall groups (address and port groups)."""
     from ui_cli.commands.local.utils import run_with_spinner
 
-    async def _list():
+    async def _list() -> list[Object]:
         client = UniFiLocalClient()
         return await client.get_firewall_groups()
 
@@ -700,3 +344,219 @@ def list_groups(
 
         console.print(table)
         console.print(f"\n[dim]{len(groups)} group(s)[/dim]")
+
+
+def resolve_zone(state: Object, zone: str | None, ip: str | None, side: str) -> str:
+    zones = state["getFirewallZones"]
+    if zone:
+        matches = [z for z in zones if zone.casefold() in (z["id"], z["name"].casefold())]
+        if len(matches) == 1:
+            return identifier(matches[0]["id"])
+        raise NetworkError(f"Unknown firewall zone or ambiguous name. Check --{side}-zone.")
+    if not ip:
+        raise NetworkError(f"Pass --{side}-zone for a zone-wide match.")
+    address = ipaddress.ip_address(ip)
+    matching: set[str] = set()
+    for network in state.get("getNetworksOverviewPage", []):
+        config = network.get(f"ipv{address.version}Configuration") or {}
+        subnets = list(config.get("additionalHostIpSubnets") or [])
+        if "hostIpAddress" in config:
+            subnets.append(f"{config['hostIpAddress']}/{config['prefixLength']}")
+        if any(address in ipaddress.ip_network(subnet, strict=False) for subnet in subnets):
+            matching.update(z["id"] for z in zones if network["id"] in z["networkIds"])
+            if network.get("zoneId"):
+                matching.add(network["zoneId"])
+    if len(matching) != 1 or not any(z["id"] in matching for z in zones):
+        raise NetworkError(f"Could not map {side} IP to a unique zone. Pass --{side}-zone.")
+    return identifier(matching.pop())
+
+
+def endpoint(zone_id: str, ip: str | None, ports: str | None) -> Object:
+    result: Object = {"zoneId": zone_id}
+    if not ip and not ports:
+        return result
+    match: Object = {"type": "IP_ADDRESS" if ip else "PORT"}
+    if ip:
+        match["ipAddressFilter"] = {
+            "type": "IP_ADDRESSES",
+            "matchOpposite": False,
+            "items": [{"type": "IP_ADDRESS", "value": ip}],
+        }
+    if ports:
+        items = []
+        for port in ports.split(","):
+            start, _, stop = port.partition("-")
+            if stop:
+                items.append({"type": "PORT_NUMBER_RANGE", "start": int(start), "stop": int(stop)})
+            else:
+                items.append({"type": "PORT_NUMBER", "value": int(start)})
+        match["portFilter"] = {"type": "PORTS", "matchOpposite": False, "items": items}
+    result["trafficFilter"] = match
+    return result
+
+
+@official.command("add")
+@app.command("add")
+@command
+def add_rule(
+    name: str,
+    action: Annotated[str, typer.Option("--action", "-a")] = "allow",
+    protocol: Annotated[str, typer.Option("--protocol", "-p")] = "all",
+    src: str | None = None,
+    dst: str | None = None,
+    src_port: str | None = None,
+    dst_port: str | None = None,
+    src_zone: str | None = None,
+    dst_zone: str | None = None,
+    logging: bool = False,
+    enabled: Annotated[bool, typer.Option("--enabled/--disabled")] = True,
+    return_traffic: bool = True,
+    out: Out = None,
+    dry_run: Annotated[bool, typer.Option("--dry-run", hidden=True)] = False,
+    output: Annotated[str, typer.Option("--output", "-o", hidden=True)] = "json",
+) -> None:
+    """Preview a new policy. Use --out FILE then ui api apply FILE to approve it."""
+    if output != "json" or (dry_run and out):
+        raise NetworkError("Use JSON output. Omit --out for a dry run.")
+    action, protocol = normalize_action(action), normalize_protocol(protocol)
+    src, dst = normalize_policy_ip(src, "src"), normalize_policy_ip(dst, "dst")
+    src_port, dst_port = normalize_port(src_port, "src"), normalize_port(dst_port, "dst")
+    if not name.strip():
+        raise NetworkError("A policy name is required.")
+    if protocol not in {"tcp", "udp", "tcp_udp"} and (src_port or dst_port):
+        raise NetworkError("Port filters require protocol tcp, udp or tcp_udp.")
+    versions = {ipaddress.ip_address(ip).version for ip in (src, dst) if ip}
+    if protocol in ("icmp", "icmpv6"):
+        versions.add(4 if protocol == "icmp" else 6)
+    if len(versions) > 1:
+        raise NetworkError("Source, destination and protocol must use the same IP family.")
+    scope: Object = {"ipVersion": f"IPV{versions.pop()}" if versions else "IPV4_AND_IPV6"}
+    if protocol == "tcp_udp":
+        scope["protocolFilter"] = {"type": "PRESET", "preset": {"name": "TCP_UDP"}}
+    elif protocol != "all":
+        scope["protocolFilter"] = {
+            "type": "NAMED_PROTOCOL",
+            "protocol": {"name": protocol},
+            "matchOpposite": False,
+        }
+    network = Network()
+    op = "createFirewallPolicy"
+    state = plans.snapshot(network, op, {}, networks=not src_zone or not dst_zone)
+    body: Object = {
+        "name": name.strip(),
+        "action": {"type": action},
+        "enabled": enabled,
+        "loggingEnabled": logging,
+        "ipProtocolScope": scope,
+        "source": endpoint(resolve_zone(state, src_zone, src, "src"), src, src_port),
+        "destination": endpoint(resolve_zone(state, dst_zone, dst, "dst"), dst, dst_port),
+    }
+    if action == "ALLOW":
+        body["action"]["allowReturnTraffic"] = return_traffic
+    show_plan(plans.prepare(network, op, {}, body, expected=state), out)
+
+
+@official.command("list")
+@command
+def api_list() -> None:
+    """Read every zone policy, including built-in and derived policies."""
+    emit(Network().get("getFirewallPolicies", all_pages=True))
+
+
+@official.command("zones")
+@command
+def api_zones() -> None:
+    """List firewall zones with their network IDs."""
+    emit(Network().get("getFirewallZones", all_pages=True))
+
+
+@official.command("snapshot")
+@command
+def api_snapshot(out: Out = None) -> None:
+    """Collect policies, zones and traffic matching lists for offline inspection."""
+    network = Network()
+    names = ("getFirewallPolicies", "getFirewallZones", "getTrafficMatchingLists")
+    requests = [read_request(op, network.site, all_pages=True) for op in names]
+    snapshot = dict(zip(names, network.batch(requests), strict=True))
+    data = {"controller": network.controller, "siteId": network.site, **snapshot}
+    if out:
+        with private_file(out) as stream:
+            stream.write(plans.plan_bytes(data))
+        emit({"snapshot": str(out.absolute()), "counts": {k: len(v) for k, v in snapshot.items()}})
+    else:
+        emit(data)
+
+
+@official.command("set")
+@app.command("set")
+@command
+def set_rule(
+    policy_id: str,
+    enabled: Annotated[bool | None, typer.Option("--enabled/--disabled")] = None,
+    logging: Annotated[bool | None, typer.Option("--logging/--no-logging")] = None,
+    name: str | None = None,
+    out: Out = None,
+) -> None:
+    """Plan a rename, enable/disable or logging change while preserving other settings."""
+    if enabled is None and logging is None and name is None:
+        raise NetworkError("Choose a setting to change.")
+    network = Network()
+    params = {"firewallPolicyId": identifier(policy_id)}
+    if enabled is None and name is None:
+        show_plan(
+            plans.prepare(network, "patchFirewallPolicy", params, {"loggingEnabled": logging}), out
+        )
+        return
+    op = "updateFirewallPolicy"
+    state = plans.snapshot(network, op, params)
+    policy = plans.previous(op, params, state)
+    if not policy or policy["metadata"]["origin"] != "USER_DEFINED":
+        raise NetworkError("Only user-defined policies can be replaced.")
+    body = plans.policy_body(policy)
+    for key, value in (("name", name), ("enabled", enabled), ("loggingEnabled", logging)):
+        if value is not None:
+            body[key] = value
+    show_plan(plans.prepare(network, op, params, body, expected=state), out)
+
+
+@official.command("delete")
+@app.command("delete")
+@command
+def delete_rule(policy_id: str, out: Out = None) -> None:
+    """Plan a policy deletion. Re-creating a policy gives it a new ID and position."""
+    params = {"firewallPolicyId": identifier(policy_id)}
+    show_plan(plans.prepare(Network(), "deleteFirewallPolicy", params, None), out)
+
+
+@official.command("move")
+@app.command("move")
+@command
+def move_rule(
+    policy_id: str,
+    src_zone: Annotated[str, typer.Option("--src-zone")],
+    dst_zone: Annotated[str, typer.Option("--dst-zone")],
+    before: str | None = None,
+    after: str | None = None,
+    out: Out = None,
+) -> None:
+    """Place a user policy before or after a peer. Supply both zone UUIDs."""
+    if bool(before) == bool(after):
+        raise NetworkError("Specify exactly one of --before and --after.")
+    item, peer = identifier(policy_id), identifier(before or after or "")
+    params = {
+        "sourceFirewallZoneId": identifier(src_zone),
+        "destinationFirewallZoneId": identifier(dst_zone),
+    }
+    network = Network()
+    op = plans.FIREWALL_ORDER
+    state = plans.snapshot(network, op, params)
+    current = state["getFirewallPolicyOrdering"]["orderedFirewallPolicyIds"]
+    sides = {side: [v for v in group if v != item] for side, group in current.items()}
+    for group in sides.values():
+        if peer in group:
+            group.insert(group.index(peer) + int(bool(after)), item)
+            break
+    else:
+        raise NetworkError("Reference policy must be a different policy in the same zone pair.")
+    body = {"orderedFirewallPolicyIds": sides}
+    show_plan(plans.prepare(network, op, params, body, expected=state), out)

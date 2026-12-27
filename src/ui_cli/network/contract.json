@@ -1,0 +1,6485 @@
+{
+  "$defs": {
+    "ACL rule device filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "deviceIds": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "DEVICES"
+              ]
+            }
+          },
+          "required": [
+            "deviceIds",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ACL rule ordering": {
+      "additionalProperties": false,
+      "properties": {
+        "orderedAclRuleIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "orderedAclRuleIds"
+      ],
+      "type": "object"
+    },
+    "ACL rule update": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "ALLOW",
+                "BLOCK"
+              ],
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "destinationFilter": {
+              "$ref": "#/$defs/IP ACL rule endpoint"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "enforcingDeviceFilter": {
+              "$ref": "#/$defs/ACL rule device filter"
+            },
+            "index": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "protocolFilter": {
+              "items": {
+                "enum": [
+                  "TCP",
+                  "UDP"
+                ],
+                "type": "string"
+              },
+              "maxItems": 2147483647,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "sourceFilter": {
+              "$ref": "#/$defs/IP ACL rule endpoint"
+            },
+            "type": {
+              "enum": [
+                "IPV4"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "enabled",
+            "name",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "ALLOW",
+                "BLOCK"
+              ],
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "destinationFilter": {
+              "$ref": "#/$defs/MAC ACL rule endpoint"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "enforcingDeviceFilter": {
+              "$ref": "#/$defs/ACL rule device filter"
+            },
+            "index": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "networkIdFilter": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "sourceFilter": {
+              "$ref": "#/$defs/MAC ACL rule endpoint"
+            },
+            "type": {
+              "enum": [
+                "MAC"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "enabled",
+            "name",
+            "networkIdFilter",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Blackout schedule configuration per day": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "day": {
+              "enum": [
+                "SUN",
+                "MON",
+                "TUE",
+                "WED",
+                "THU",
+                "FRI",
+                "SAT"
+              ],
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "ALL_DAY"
+              ]
+            }
+          },
+          "required": [
+            "day",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "day": {
+              "enum": [
+                "SUN",
+                "MON",
+                "TUE",
+                "WED",
+                "THU",
+                "FRI",
+                "SAT"
+              ],
+              "type": "string"
+            },
+            "timeRanges": {
+              "items": {
+                "$ref": "#/$defs/IntegrationWifiBlackoutScheduleConfigurationTimeRangeDto"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "TIME_RANGE"
+              ]
+            }
+          },
+          "required": [
+            "day",
+            "timeRanges",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Broadcasting device filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "deviceIds": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "DEVICES"
+              ]
+            }
+          },
+          "required": [
+            "deviceIds",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "deviceTagIds": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "DEVICE_TAGS"
+              ]
+            }
+          },
+          "required": [
+            "deviceTagIds",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Client action request": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "AUTHORIZE_GUEST_ACCESS"
+              ]
+            },
+            "dataUsageLimitMBytes": {
+              "format": "int64",
+              "maximum": 1048576,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "rxRateLimitKbps": {
+              "format": "int64",
+              "maximum": 100000,
+              "minimum": 2,
+              "type": "integer"
+            },
+            "timeLimitMinutes": {
+              "format": "int64",
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "txRateLimitKbps": {
+              "format": "int64",
+              "maximum": 100000,
+              "minimum": 2,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "UNAUTHORIZE_GUEST_ACCESS"
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Create or update DNS policy": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "ipv6Address": {
+              "type": "string"
+            },
+            "ttlSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "AAAA_RECORD"
+              ]
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "ipv6Address",
+            "ttlSeconds",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "ipv4Address": {
+              "type": "string"
+            },
+            "ttlSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "A_RECORD"
+              ]
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "ipv4Address",
+            "ttlSeconds",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "targetDomain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "ttlSeconds": {
+              "format": "int32",
+              "maximum": 604800,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "CNAME_RECORD"
+              ]
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "targetDomain",
+            "ttlSeconds",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "ipAddress": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "FORWARD_DOMAIN"
+              ]
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "ipAddress",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "mailServerDomain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "priority": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "MX_RECORD"
+              ]
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "mailServerDomain",
+            "priority",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "port": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "priority": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "protocol": {
+              "type": "string"
+            },
+            "serverDomain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "service": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "SRV_RECORD"
+              ]
+            },
+            "weight": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "port",
+            "priority",
+            "protocol",
+            "serverDomain",
+            "service",
+            "type",
+            "weight"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domain": {
+              "maxLength": 127,
+              "minLength": 1,
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "text": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "TXT_RECORD"
+              ]
+            }
+          },
+          "required": [
+            "domain",
+            "enabled",
+            "text",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Create or update Network": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "cellularBackupEnabled": {
+              "type": "boolean"
+            },
+            "dhcpGuarding": {
+              "$ref": "#/$defs/Network DHCP Guarding"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "internetAccessEnabled": {
+              "type": "boolean"
+            },
+            "ipv4Configuration": {
+              "$ref": "#/$defs/Gateway Managed IPv4 Configuration"
+            },
+            "ipv6Configuration": {
+              "$ref": "#/$defs/Network IPv6 Configuration"
+            },
+            "isolationEnabled": {
+              "type": "boolean"
+            },
+            "management": {
+              "enum": [
+                "GATEWAY"
+              ]
+            },
+            "mdnsForwardingEnabled": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "vlanId": {
+              "format": "int32",
+              "maximum": 4009,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "zoneId": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          "required": [
+            "cellularBackupEnabled",
+            "enabled",
+            "internetAccessEnabled",
+            "ipv4Configuration",
+            "isolationEnabled",
+            "management",
+            "name",
+            "vlanId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "cellularBackupEnabled": {
+              "type": "boolean"
+            },
+            "deviceId": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "dhcpGuarding": {
+              "$ref": "#/$defs/Network DHCP Guarding"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "ipv4Configuration": {
+              "$ref": "#/$defs/Switch Managed IPv4 Configuration"
+            },
+            "isolationEnabled": {
+              "type": "boolean"
+            },
+            "management": {
+              "enum": [
+                "SWITCH"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "vlanId": {
+              "format": "int32",
+              "maximum": 4009,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "cellularBackupEnabled",
+            "deviceId",
+            "enabled",
+            "ipv4Configuration",
+            "isolationEnabled",
+            "management",
+            "name",
+            "vlanId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dhcpGuarding": {
+              "$ref": "#/$defs/Network DHCP Guarding"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "management": {
+              "enum": [
+                "UNMANAGED"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "vlanId": {
+              "format": "int32",
+              "maximum": 4009,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "enabled",
+            "management",
+            "name",
+            "vlanId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Create or update firewall policy": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/Firewall policy action"
+        },
+        "connectionStateFilter": {
+          "items": {
+            "enum": [
+              "NEW",
+              "INVALID",
+              "ESTABLISHED",
+              "RELATED"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2147483647,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "description": {
+          "type": "string"
+        },
+        "destination": {
+          "$ref": "#/$defs/Firewall policy destination"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "ipProtocolScope": {
+          "$ref": "#/$defs/Firewall policy IP protocol scope"
+        },
+        "ipsecFilter": {
+          "enum": [
+            "MATCH_ENCRYPTED",
+            "MATCH_NOT_ENCRYPTED"
+          ],
+          "type": "string"
+        },
+        "loggingEnabled": {
+          "type": "boolean"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reportFlowEnabled": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "$ref": "#/$defs/Firewall schedule"
+        },
+        "source": {
+          "$ref": "#/$defs/Firewall policy source"
+        }
+      },
+      "required": [
+        "action",
+        "destination",
+        "enabled",
+        "ipProtocolScope",
+        "loggingEnabled",
+        "name",
+        "source"
+      ],
+      "type": "object"
+    },
+    "Create or update firewall zone": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "networkIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minItems": 0,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "networkIds"
+      ],
+      "type": "object"
+    },
+    "Create or update traffic matching list": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/$defs/IPv4 matching"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "IPV4_ADDRESSES"
+              ]
+            }
+          },
+          "required": [
+            "items",
+            "name",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/$defs/IPv6 matching"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "IPV6_ADDRESSES"
+              ]
+            }
+          },
+          "required": [
+            "items",
+            "name",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/$defs/Port matching"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "PORTS"
+              ]
+            }
+          },
+          "required": [
+            "items",
+            "name",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DHCP Configuration for IPv6 Network": {
+      "additionalProperties": false,
+      "properties": {
+        "ipAddressSuffixRange": {
+          "$ref": "#/$defs/IntegrationIpv6AddressSuffixRangeSelectorDto"
+        },
+        "leaseTimeSeconds": {
+          "format": "int32",
+          "maximum": 31536000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ipAddressSuffixRange",
+        "leaseTimeSeconds"
+      ],
+      "type": "object"
+    },
+    "DNS assistance configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "AUTO"
+              ]
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "MANUAL"
+              ]
+            },
+            "servers": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 0,
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "servers"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Device action request": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "RESTART"
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IP address filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/$defs/IP matching"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESSES"
+              ]
+            }
+          },
+          "required": [
+            "items",
+            "matchOpposite",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "trafficMatchingListId": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "TRAFFIC_MATCHING_LIST"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "trafficMatchingListId",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IP protocol scope": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipVersion": {
+              "enum": [
+                "IPV4"
+              ]
+            },
+            "protocolFilter": {
+              "$ref": "#/$defs/Firewall policy IPv4 protocol"
+            }
+          },
+          "required": [
+            "ipVersion"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipVersion": {
+              "enum": [
+                "IPV4_AND_IPV6"
+              ]
+            },
+            "protocolFilter": {
+              "$ref": "#/$defs/Firewall policy IPv4 and IPv6 protocol"
+            }
+          },
+          "required": [
+            "ipVersion"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipVersion": {
+              "enum": [
+                "IPV6"
+              ]
+            },
+            "protocolFilter": {
+              "$ref": "#/$defs/Firewall policy IPv6 protocol"
+            }
+          },
+          "required": [
+            "ipVersion"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv4 and IPv6 named protocol": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "ah",
+                "dccp",
+                "eigrp",
+                "esp",
+                "gre",
+                "ipcomp",
+                "isis",
+                "l2tp",
+                "manet",
+                "mobility-header",
+                "mpls-in-ip",
+                "ospf",
+                "pim",
+                "rsvp",
+                "sctp",
+                "shim6",
+                "tcp",
+                "udp",
+                "vrrp"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv4 and IPv6 protocol": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "protocol": {
+              "$ref": "#/$defs/Firewall policy IPv4 and IPv6 named protocol"
+            },
+            "type": {
+              "enum": [
+                "NAMED_PROTOCOL"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "protocol",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "$ref": "#/$defs/Firewall policy IPv4 and IPv6 protocol preset"
+            },
+            "type": {
+              "enum": [
+                "PRESET"
+              ]
+            }
+          },
+          "required": [
+            "preset",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "protocolNumber": {
+              "format": "int32",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "PROTOCOL_NUMBER"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "protocolNumber",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv4 and IPv6 protocol preset": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "TCP_UDP"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv4 named protocol": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "ah",
+                "ax.25",
+                "dccp",
+                "ddp",
+                "egp",
+                "eigrp",
+                "encap",
+                "esp",
+                "etherip",
+                "fc",
+                "ggp",
+                "gre",
+                "hip",
+                "hmp",
+                "idpr-cmtp",
+                "idrp",
+                "igmp",
+                "igp",
+                "ip",
+                "ipcomp",
+                "ipencap",
+                "ipip",
+                "isis",
+                "iso-tp4",
+                "l2tp",
+                "manet",
+                "mobility-header",
+                "mpls-in-ip",
+                "ospf",
+                "pim",
+                "pup",
+                "rdp",
+                "rohc",
+                "rspf",
+                "rsvp",
+                "sctp",
+                "shim6",
+                "skip",
+                "st",
+                "tcp",
+                "udp",
+                "udplite",
+                "vmtp",
+                "vrrp",
+                "wesp",
+                "xns-idp",
+                "xtp"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "icmp"
+              ]
+            },
+            "typenameFilter": {
+              "enum": [
+                "ADDRESS_MASK_REPLY",
+                "ADDRESS_MASK_REQUEST",
+                "COMMUNICATION_PROHIBITED",
+                "DESTINATION_UNREACHABLE",
+                "ECHO_REPLY",
+                "ECHO_REQUEST",
+                "FRAGMENTATION_NEEDED",
+                "HOST_PRECEDENCE_VIOLATION",
+                "HOST_PROHIBITED",
+                "HOST_REDIRECT",
+                "HOST_UNKNOWN",
+                "HOST_UNREACHABLE",
+                "IP_HEADER_BAD",
+                "NETWORK_PROHIBITED",
+                "NETWORK_REDIRECT",
+                "NETWORK_UNKNOWN",
+                "NETWORK_UNREACHABLE",
+                "PARAMETER_PROBLEM",
+                "PORT_UNREACHABLE",
+                "PRECEDENCE_CUTOFF",
+                "PROTOCOL_UNREACHABLE",
+                "REDIRECT",
+                "REQUIRED_OPTION_MISSING",
+                "ROUTER_ADVERTISEMENT",
+                "ROUTER_SOLICITATION",
+                "SOURCE_QUENCH",
+                "SOURCE_ROUTE_FAILED",
+                "TIME_EXCEEDED",
+                "TIMESTAMP_REPLY",
+                "TIMESTAMP_REQUEST",
+                "TOS_HOST_REDIRECT",
+                "TOS_HOST_UNREACHABLE",
+                "TOS_NETWORK_REDIRECT",
+                "TOS_NETWORK_UNREACHABLE",
+                "TTL_ZERO_DURING_REASSEMBLY",
+                "TTL_ZERO_DURING_TRANSIT"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv4 protocol": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "protocol": {
+              "$ref": "#/$defs/Firewall policy IPv4 named protocol"
+            },
+            "type": {
+              "enum": [
+                "NAMED_PROTOCOL"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "protocol",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "$ref": "#/$defs/Firewall policy IPv4 protocol preset"
+            },
+            "type": {
+              "enum": [
+                "PRESET"
+              ]
+            }
+          },
+          "required": [
+            "preset",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "protocolNumber": {
+              "format": "int32",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "PROTOCOL_NUMBER"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "protocolNumber",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv4 protocol preset": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "TCP_UDP"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv6 interface identifier filter": {
+      "additionalProperties": false,
+      "properties": {
+        "ipv6Iid": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "matchOpposite": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ipv6Iid",
+        "matchOpposite"
+      ],
+      "type": "object"
+    },
+    "Firewall policy IPv6 named protocol": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "ah",
+                "dccp",
+                "eigrp",
+                "esp",
+                "gre",
+                "ipcomp",
+                "ipv6",
+                "ipv6-frag",
+                "ipv6-nonxt",
+                "ipv6-opts",
+                "ipv6-route",
+                "isis",
+                "l2tp",
+                "manet",
+                "mobility-header",
+                "mpls-in-ip",
+                "ospf",
+                "pim",
+                "rsvp",
+                "sctp",
+                "shim6",
+                "tcp",
+                "udp",
+                "vrrp"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "icmpv6"
+              ]
+            },
+            "typenameFilter": {
+              "enum": [
+                "ADDRESS_UNREACHABLE",
+                "BAD_HEADER",
+                "BEYOND_SCOPE",
+                "COMMUNICATION_PROHIBITED",
+                "DESTINATION_UNREACHABLE",
+                "ECHO_REPLY",
+                "ECHO_REQUEST",
+                "FAILED_POLICY",
+                "NEIGHBOR_ADVERTISEMENT",
+                "NEIGHBOR_SOLICITATION",
+                "NO_ROUTE",
+                "PACKET_TOO_BIG",
+                "PARAMETER_PROBLEM",
+                "PORT_UNREACHABLE",
+                "REDIRECT",
+                "REJECT_ROUTE",
+                "ROUTER_ADVERTISEMENT",
+                "ROUTER_SOLICITATION",
+                "TIME_EXCEEDED",
+                "TTL_ZERO_DURING_REASSEMBLY",
+                "TTL_ZERO_DURING_TRANSIT",
+                "UNKNOWN_HEADER_TYPE",
+                "UNKNOWN_OPTION"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv6 protocol": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "protocol": {
+              "$ref": "#/$defs/Firewall policy IPv6 named protocol"
+            },
+            "type": {
+              "enum": [
+                "NAMED_PROTOCOL"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "protocol",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "$ref": "#/$defs/Firewall policy IPv6 protocol preset"
+            },
+            "type": {
+              "enum": [
+                "PRESET"
+              ]
+            }
+          },
+          "required": [
+            "preset",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "protocolNumber": {
+              "format": "int32",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "PROTOCOL_NUMBER"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "protocolNumber",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy IPv6 protocol preset": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "TCP_UDP"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy MAC address filter": {
+      "additionalProperties": false,
+      "properties": {
+        "macAddresses": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "macAddresses"
+      ],
+      "type": "object"
+    },
+    "Firewall policy VPN server filter": {
+      "additionalProperties": false,
+      "properties": {
+        "matchOpposite": {
+          "type": "boolean"
+        },
+        "vpnServerIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "matchOpposite",
+        "vpnServerIds"
+      ],
+      "type": "object"
+    },
+    "Firewall policy action": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "allowReturnTraffic": {
+              "type": "boolean"
+            },
+            "type": {
+              "enum": [
+                "ALLOW"
+              ]
+            }
+          },
+          "required": [
+            "allowReturnTraffic",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "BLOCK"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "REJECT"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy application category filter": {
+      "additionalProperties": false,
+      "properties": {
+        "applicationCategoryIds": {
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "applicationCategoryIds"
+      ],
+      "type": "object"
+    },
+    "Firewall policy application filter": {
+      "additionalProperties": false,
+      "properties": {
+        "applicationIds": {
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "applicationIds"
+      ],
+      "type": "object"
+    },
+    "Firewall policy destination": {
+      "additionalProperties": false,
+      "properties": {
+        "trafficFilter": {
+          "$ref": "#/$defs/Firewall policy destination traffic filter"
+        },
+        "zoneId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zoneId"
+      ],
+      "type": "object"
+    },
+    "Firewall policy destination traffic filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "applicationFilter": {
+              "$ref": "#/$defs/Firewall policy application filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "APPLICATION"
+              ]
+            }
+          },
+          "required": [
+            "applicationFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "applicationCategoryFilter": {
+              "$ref": "#/$defs/Firewall policy application category filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "APPLICATION_CATEGORY"
+              ]
+            }
+          },
+          "required": [
+            "applicationCategoryFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domainFilter": {
+              "$ref": "#/$defs/Firewall policy domain filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "DOMAIN"
+              ]
+            }
+          },
+          "required": [
+            "domainFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipv6IidFilter": {
+              "$ref": "#/$defs/Firewall policy IPv6 interface identifier filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "IPV6_IID"
+              ]
+            }
+          },
+          "required": [
+            "ipv6IidFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipAddressFilter": {
+              "$ref": "#/$defs/Firewall policy IP address filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESS"
+              ]
+            }
+          },
+          "required": [
+            "ipAddressFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "networkFilter": {
+              "$ref": "#/$defs/Firewall policy network filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "NETWORK"
+              ]
+            }
+          },
+          "required": [
+            "networkFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "PORT"
+              ]
+            }
+          },
+          "required": [
+            "portFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "regionFilter": {
+              "$ref": "#/$defs/Firewall policy region filter"
+            },
+            "type": {
+              "enum": [
+                "REGION"
+              ]
+            }
+          },
+          "required": [
+            "regionFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "siteToSiteVpnTunnelFilter": {
+              "$ref": "#/$defs/Firewall policy site-to-site VPN tunnel filter"
+            },
+            "type": {
+              "enum": [
+                "SITE_TO_SITE_VPN_TUNNEL"
+              ]
+            }
+          },
+          "required": [
+            "siteToSiteVpnTunnelFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "VPN_SERVER"
+              ]
+            },
+            "vpnServerFilter": {
+              "$ref": "#/$defs/Firewall policy VPN server filter"
+            }
+          },
+          "required": [
+            "type",
+            "vpnServerFilter"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy domain filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domains": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10000,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "DOMAINS"
+              ]
+            }
+          },
+          "required": [
+            "domains",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy network filter": {
+      "additionalProperties": false,
+      "properties": {
+        "matchOpposite": {
+          "type": "boolean"
+        },
+        "networkIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "matchOpposite",
+        "networkIds"
+      ],
+      "type": "object"
+    },
+    "Firewall policy port filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/$defs/Port matching"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "type": {
+              "enum": [
+                "PORTS"
+              ]
+            }
+          },
+          "required": [
+            "items",
+            "matchOpposite",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "matchOpposite": {
+              "type": "boolean"
+            },
+            "trafficMatchingListId": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "TRAFFIC_MATCHING_LIST"
+              ]
+            }
+          },
+          "required": [
+            "matchOpposite",
+            "trafficMatchingListId",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall policy region filter": {
+      "additionalProperties": false,
+      "properties": {
+        "regions": {
+          "items": {
+            "enum": [
+              "AD",
+              "AE",
+              "AF",
+              "AG",
+              "AI",
+              "AL",
+              "AM",
+              "AO",
+              "AQ",
+              "AR",
+              "AS",
+              "AT",
+              "AU",
+              "AW",
+              "AX",
+              "AZ",
+              "BA",
+              "BB",
+              "BD",
+              "BE",
+              "BF",
+              "BG",
+              "BH",
+              "BI",
+              "BJ",
+              "BL",
+              "BM",
+              "BN",
+              "BO",
+              "BQ",
+              "BR",
+              "BS",
+              "BT",
+              "BW",
+              "BY",
+              "BZ",
+              "CA",
+              "CC",
+              "CD",
+              "CF",
+              "CG",
+              "CH",
+              "CI",
+              "CK",
+              "CL",
+              "CM",
+              "CN",
+              "CO",
+              "CR",
+              "CU",
+              "CV",
+              "CW",
+              "CX",
+              "CY",
+              "CZ",
+              "DE",
+              "DJ",
+              "DK",
+              "DM",
+              "DO",
+              "DZ",
+              "EC",
+              "EE",
+              "EG",
+              "EH",
+              "ER",
+              "ES",
+              "ET",
+              "FI",
+              "FJ",
+              "FK",
+              "FM",
+              "FO",
+              "FR",
+              "GA",
+              "GB",
+              "GD",
+              "GE",
+              "GF",
+              "GG",
+              "GH",
+              "GI",
+              "GL",
+              "GM",
+              "GN",
+              "GP",
+              "GQ",
+              "GR",
+              "GS",
+              "GT",
+              "GU",
+              "GW",
+              "GY",
+              "HK",
+              "HN",
+              "HR",
+              "HT",
+              "HU",
+              "ID",
+              "IE",
+              "IL",
+              "IM",
+              "IN",
+              "IO",
+              "IQ",
+              "IR",
+              "IS",
+              "IT",
+              "JE",
+              "JM",
+              "JO",
+              "JP",
+              "KE",
+              "KG",
+              "KH",
+              "KI",
+              "KM",
+              "KN",
+              "KP",
+              "KR",
+              "KW",
+              "KY",
+              "KZ",
+              "LA",
+              "LB",
+              "LC",
+              "LI",
+              "LK",
+              "LR",
+              "LS",
+              "LT",
+              "LU",
+              "LV",
+              "LY",
+              "MA",
+              "MC",
+              "MD",
+              "ME",
+              "MF",
+              "MG",
+              "MH",
+              "MK",
+              "ML",
+              "MM",
+              "MN",
+              "MO",
+              "MP",
+              "MQ",
+              "MR",
+              "MS",
+              "MT",
+              "MU",
+              "MV",
+              "MW",
+              "MX",
+              "MY",
+              "MZ",
+              "NA",
+              "NC",
+              "NE",
+              "NF",
+              "NG",
+              "NI",
+              "NL",
+              "NO",
+              "NP",
+              "NR",
+              "NU",
+              "NZ",
+              "OM",
+              "PA",
+              "PE",
+              "PF",
+              "PG",
+              "PH",
+              "PK",
+              "PL",
+              "PM",
+              "PN",
+              "PR",
+              "PS",
+              "PT",
+              "PW",
+              "PY",
+              "QA",
+              "RE",
+              "RO",
+              "RS",
+              "RU",
+              "RW",
+              "SA",
+              "SB",
+              "SC",
+              "SD",
+              "SE",
+              "SG",
+              "SH",
+              "SI",
+              "SJ",
+              "SK",
+              "SL",
+              "SM",
+              "SN",
+              "SO",
+              "SR",
+              "SS",
+              "ST",
+              "SV",
+              "SX",
+              "SY",
+              "SZ",
+              "TC",
+              "TD",
+              "TF",
+              "TG",
+              "TH",
+              "TJ",
+              "TK",
+              "TL",
+              "TM",
+              "TN",
+              "TO",
+              "TR",
+              "TT",
+              "TV",
+              "TW",
+              "TZ",
+              "UA",
+              "UG",
+              "UM",
+              "US",
+              "UY",
+              "UZ",
+              "VA",
+              "VC",
+              "VE",
+              "VG",
+              "VI",
+              "VN",
+              "VU",
+              "WF",
+              "WS",
+              "XK",
+              "YE",
+              "YT",
+              "ZA",
+              "ZM",
+              "ZW"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "regions"
+      ],
+      "type": "object"
+    },
+    "Firewall policy site-to-site VPN tunnel filter": {
+      "additionalProperties": false,
+      "properties": {
+        "siteToSiteVpnTunnelId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "siteToSiteVpnTunnelId"
+      ],
+      "type": "object"
+    },
+    "Firewall policy source": {
+      "additionalProperties": false,
+      "properties": {
+        "trafficFilter": {
+          "$ref": "#/$defs/Firewall policy source traffic filter"
+        },
+        "zoneId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zoneId"
+      ],
+      "type": "object"
+    },
+    "Firewall policy source traffic filter": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "domainFilter": {
+              "$ref": "#/$defs/Firewall policy domain filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "DOMAIN"
+              ]
+            }
+          },
+          "required": [
+            "domainFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipv6IidFilter": {
+              "$ref": "#/$defs/Firewall policy IPv6 interface identifier filter"
+            },
+            "macAddressFilter": {
+              "type": "string"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "IPV6_IID"
+              ]
+            }
+          },
+          "required": [
+            "ipv6IidFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipAddressFilter": {
+              "$ref": "#/$defs/Firewall policy IP address filter"
+            },
+            "macAddressFilter": {
+              "type": "string"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESS"
+              ]
+            }
+          },
+          "required": [
+            "ipAddressFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "macAddressFilter": {
+              "$ref": "#/$defs/Firewall policy MAC address filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "MAC_ADDRESS"
+              ]
+            }
+          },
+          "required": [
+            "macAddressFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "macAddressFilter": {
+              "type": "string"
+            },
+            "networkFilter": {
+              "$ref": "#/$defs/Firewall policy network filter"
+            },
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "NETWORK"
+              ]
+            }
+          },
+          "required": [
+            "networkFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "PORT"
+              ]
+            }
+          },
+          "required": [
+            "portFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "regionFilter": {
+              "$ref": "#/$defs/Firewall policy region filter"
+            },
+            "type": {
+              "enum": [
+                "REGION"
+              ]
+            }
+          },
+          "required": [
+            "regionFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "siteToSiteVpnTunnelFilter": {
+              "$ref": "#/$defs/Firewall policy site-to-site VPN tunnel filter"
+            },
+            "type": {
+              "enum": [
+                "SITE_TO_SITE_VPN_TUNNEL"
+              ]
+            }
+          },
+          "required": [
+            "siteToSiteVpnTunnelFilter",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "$ref": "#/$defs/Firewall policy port filter"
+            },
+            "type": {
+              "enum": [
+                "VPN_SERVER"
+              ]
+            },
+            "vpnServerFilter": {
+              "$ref": "#/$defs/Firewall policy VPN server filter"
+            }
+          },
+          "required": [
+            "type",
+            "vpnServerFilter"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall schedule": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "CUSTOM"
+              ]
+            },
+            "repeatOnDays": {
+              "items": {
+                "enum": [
+                  "MONDAY",
+                  "TUESDAY",
+                  "WEDNESDAY",
+                  "THURSDAY",
+                  "FRIDAY",
+                  "SATURDAY",
+                  "SUNDAY"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "startDate": {
+              "format": "date",
+              "type": "string"
+            },
+            "stopDate": {
+              "format": "date",
+              "type": "string"
+            },
+            "timeFilter": {
+              "$ref": "#/$defs/Firewall schedule time"
+            }
+          },
+          "required": [
+            "mode",
+            "repeatOnDays",
+            "startDate",
+            "stopDate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "EVERY_DAY"
+              ]
+            },
+            "timeFilter": {
+              "$ref": "#/$defs/Firewall schedule time"
+            }
+          },
+          "required": [
+            "mode",
+            "timeFilter"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "EVERY_WEEK"
+              ]
+            },
+            "repeatOnDays": {
+              "items": {
+                "enum": [
+                  "MONDAY",
+                  "TUESDAY",
+                  "WEDNESDAY",
+                  "THURSDAY",
+                  "FRIDAY",
+                  "SATURDAY",
+                  "SUNDAY"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "timeFilter": {
+              "$ref": "#/$defs/Firewall schedule time"
+            }
+          },
+          "required": [
+            "mode",
+            "repeatOnDays"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "format": "date",
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "ONE_TIME_ONLY"
+              ]
+            },
+            "timeFilter": {
+              "$ref": "#/$defs/Firewall schedule time"
+            }
+          },
+          "required": [
+            "date",
+            "mode",
+            "timeFilter"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Firewall schedule time": {
+      "additionalProperties": false,
+      "properties": {
+        "startTime": {
+          "type": "string"
+        },
+        "stopTime": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "startTime",
+        "stopTime"
+      ],
+      "type": "object"
+    },
+    "Gateway Managed IPv4 Configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "additionalHostIpSubnets": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "type": "array"
+        },
+        "autoScaleEnabled": {
+          "type": "boolean"
+        },
+        "dhcpConfiguration": {
+          "$ref": "#/$defs/Gateway Managed IPv4 DHCP Configuration"
+        },
+        "hostIpAddress": {
+          "type": "string"
+        },
+        "natOutboundIpAddressConfiguration": {
+          "items": {
+            "$ref": "#/$defs/WAN NAT Outbound Configuration"
+          },
+          "maxItems": 2147483647,
+          "minItems": 1,
+          "type": "array"
+        },
+        "prefixLength": {
+          "format": "int32",
+          "maximum": 30,
+          "minimum": 8,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "autoScaleEnabled",
+        "hostIpAddress",
+        "prefixLength"
+      ],
+      "type": "object"
+    },
+    "Gateway Managed IPv4 DHCP Configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dhcpServerIpAddresses": {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "mode": {
+              "enum": [
+                "RELAY"
+              ]
+            }
+          },
+          "required": [
+            "dhcpServerIpAddresses",
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dnsServerIpAddressesOverride": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "domainName": {
+              "type": "string"
+            },
+            "gatewayIpAddressOverride": {
+              "type": "string"
+            },
+            "ipAddressRange": {
+              "$ref": "#/$defs/IP address range"
+            },
+            "leaseTimeSeconds": {
+              "format": "int32",
+              "maximum": 31536000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "enum": [
+                "SERVER"
+              ]
+            },
+            "ntpServerIpAddresses": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 1,
+              "type": "array"
+            },
+            "option43Value": {
+              "type": "string"
+            },
+            "pingConflictDetectionEnabled": {
+              "type": "boolean"
+            },
+            "pxeConfiguration": {
+              "$ref": "#/$defs/PXE Configuration"
+            },
+            "tftpServerAddress": {
+              "type": "string"
+            },
+            "timeOffsetSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": -86400,
+              "type": "integer"
+            },
+            "winsServerIpAddresses": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 1,
+              "type": "array"
+            },
+            "wpadUrl": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ipAddressRange",
+            "leaseTimeSeconds",
+            "mode",
+            "pingConflictDetectionEnabled"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Hotspot voucher creation request": {
+      "additionalProperties": false,
+      "properties": {
+        "authorizedGuestLimit": {
+          "format": "int64",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "count": {
+          "default": 1,
+          "format": "int32",
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "dataUsageLimitMBytes": {
+          "format": "int64",
+          "maximum": 1048576,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "rxRateLimitKbps": {
+          "format": "int64",
+          "maximum": 100000,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "timeLimitMinutes": {
+          "format": "int64",
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "txRateLimitKbps": {
+          "format": "int64",
+          "maximum": 100000,
+          "minimum": 2,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "timeLimitMinutes"
+      ],
+      "type": "object"
+    },
+    "IP ACL rule endpoint": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipAddressesOrSubnets": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "portFilter": {
+              "items": {
+                "format": "int32",
+                "maximum": 65535,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "maxItems": 2147483647,
+              "maximum": 65535,
+              "minItems": 1,
+              "minimum": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESSES_OR_SUBNETS"
+              ]
+            }
+          },
+          "required": [
+            "ipAddressesOrSubnets",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "networkIds": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "portFilter": {
+              "items": {
+                "format": "int32",
+                "maximum": 65535,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "maxItems": 2147483647,
+              "maximum": 65535,
+              "minItems": 1,
+              "minimum": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "NETWORKS"
+              ]
+            }
+          },
+          "required": [
+            "networkIds",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "portFilter": {
+              "items": {
+                "format": "int32",
+                "maximum": 65535,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "maximum": 65535,
+              "minItems": 1,
+              "minimum": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "type": {
+              "enum": [
+                "PORTS"
+              ]
+            }
+          },
+          "required": [
+            "portFilter",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "IP address range": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "stop": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "stop"
+      ],
+      "type": "object"
+    },
+    "IP address selector": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "IP_ADDRESS"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "stop": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESS_RANGE"
+              ]
+            }
+          },
+          "required": [
+            "start",
+            "stop",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "IP matching": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "IP_ADDRESS"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "stop": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESS_RANGE"
+              ]
+            }
+          },
+          "required": [
+            "start",
+            "stop",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "SUBNET"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "IPv4 matching": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "IP_ADDRESS"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "stop": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "IP_ADDRESS_RANGE"
+              ]
+            }
+          },
+          "required": [
+            "start",
+            "stop",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "SUBNET"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "IPv6 Client Address Assignment": {
+      "additionalProperties": false,
+      "properties": {
+        "dhcpConfiguration": {
+          "$ref": "#/$defs/DHCP Configuration for IPv6 Network"
+        },
+        "slaacEnabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "slaacEnabled"
+      ],
+      "type": "object"
+    },
+    "IPv6 matching": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "IP_ADDRESS"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "SUBNET"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Integration blackout schedule configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "items": {
+            "$ref": "#/$defs/Blackout schedule configuration per day"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "days"
+      ],
+      "type": "object"
+    },
+    "IntegrationDeviceAdoptionRequestDto": {
+      "additionalProperties": false,
+      "properties": {
+        "ignoreDeviceLimit": {
+          "type": "boolean"
+        },
+        "macAddress": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ignoreDeviceLimit",
+        "macAddress"
+      ],
+      "type": "object"
+    },
+    "IntegrationFirewallPolicyOrderingDto": {
+      "additionalProperties": false,
+      "properties": {
+        "orderedFirewallPolicyIds": {
+          "$ref": "#/$defs/Ordered firewall policy IDs"
+        }
+      },
+      "required": [
+        "orderedFirewallPolicyIds"
+      ],
+      "type": "object"
+    },
+    "IntegrationIpv6AddressSuffixRangeSelectorDto": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "stop": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "stop"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiBasicDataRateConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "2.4": {
+          "enum": [
+            "1000",
+            "2000",
+            "5500",
+            "6000",
+            "9000",
+            "11000",
+            "12000",
+            "24000"
+          ],
+          "format": "int32",
+          "type": "integer"
+        },
+        "5": {
+          "enum": [
+            "6000",
+            "9000",
+            "12000",
+            "24000"
+          ],
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "2.4",
+        "5"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiBlackoutScheduleConfigurationTimeRangeDto": {
+      "additionalProperties": false,
+      "properties": {
+        "endTime": {
+          "type": "string"
+        },
+        "startTime": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "endTime",
+        "startTime"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiClientFilteringPolicyDto": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "ALLOW",
+            "BLOCK"
+          ],
+          "type": "string"
+        },
+        "macAddressFilter": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 512,
+          "minItems": 0,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "action",
+        "macAddressFilter"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiDtimPeriodConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "2.4": {
+          "format": "int32",
+          "maximum": 255,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "5": {
+          "format": "int32",
+          "maximum": 255,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "6": {
+          "format": "int32",
+          "maximum": 255,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "2.4",
+        "5",
+        "6"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiEnterpriseRadiusConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "macAuthenticationConfiguration": {
+          "$ref": "#/$defs/IntegrationWifiRadiusMacAuthenticationConfigurationDto"
+        },
+        "nasId": {
+          "$ref": "#/$defs/Wifi Radius NAS ID configuration"
+        },
+        "profileId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "nasId",
+        "profileId"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiHandoffSuggestionsConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "band5GHzRssiThreshold": {
+          "format": "int32",
+          "maximum": -60,
+          "minimum": -80,
+          "type": "integer"
+        },
+        "band6GHzRssiThreshold": {
+          "format": "int32",
+          "maximum": -70,
+          "minimum": -90,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "IntegrationWifiNonEnterpriseRadiusConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "macAuthenticationConfiguration": {
+          "$ref": "#/$defs/IntegrationWifiRadiusMacAuthenticationConfigurationDto"
+        },
+        "nasId": {
+          "$ref": "#/$defs/Wifi Radius NAS ID configuration"
+        },
+        "profileId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "macAuthenticationConfiguration",
+        "nasId",
+        "profileId"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiPresharedKeyDto": {
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "$ref": "#/$defs/Wifi network reference"
+        },
+        "passphrase": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "network",
+        "passphrase"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiRadiusMacAuthenticationConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "macAddressFormat": {
+          "enum": [
+            "UPPERCASE_NOT_SEPARATED",
+            "UPPERCASE_DASH_SEPARATED",
+            "UPPERCASE_COLON_SEPARATED",
+            "LOWERCASE_NOT_SEPARATED",
+            "LOWERCASE_COLON_SEPARATED",
+            "LOWERCASE_DASH_SEPARATED"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "macAddressFormat"
+      ],
+      "type": "object"
+    },
+    "IntegrationWifiSaeConfigurationDto": {
+      "additionalProperties": false,
+      "properties": {
+        "anticloggingThresholdSeconds": {
+          "format": "int32",
+          "maximum": 60,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "syncTimeSeconds": {
+          "format": "int32",
+          "maximum": 60,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "anticloggingThresholdSeconds",
+        "syncTimeSeconds"
+      ],
+      "type": "object"
+    },
+    "MAC ACL rule endpoint": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "macAddresses": {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "prefixLength": {
+              "format": "int32",
+              "maximum": 48,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "MAC_ADDRESSES"
+              ]
+            }
+          },
+          "required": [
+            "macAddresses",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Multicast filtering policy": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "ALLOW"
+              ]
+            },
+            "sourceMacAddressFilter": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 256,
+              "minItems": 0,
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "action",
+            "sourceMacAddressFilter"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "BLOCK"
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Network DHCP Guarding": {
+      "additionalProperties": false,
+      "properties": {
+        "trustedDhcpServerIpAddresses": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "trustedDhcpServerIpAddresses"
+      ],
+      "type": "object"
+    },
+    "Network IPv6 Configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "additionalHostIpSubnets": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "clientAddressAssignment": {
+              "$ref": "#/$defs/IPv6 Client Address Assignment"
+            },
+            "dnsServerIpAddressesOverride": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "interfaceType": {
+              "enum": [
+                "PREFIX_DELEGATION"
+              ]
+            },
+            "prefixDelegationWanInterfaceId": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "routerAdvertisement": {
+              "$ref": "#/$defs/Router advertisement Configuration"
+            }
+          },
+          "required": [
+            "clientAddressAssignment",
+            "interfaceType",
+            "prefixDelegationWanInterfaceId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "additionalHostIpSubnets": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "clientAddressAssignment": {
+              "$ref": "#/$defs/IPv6 Client Address Assignment"
+            },
+            "dnsServerIpAddressesOverride": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "hostIpAddress": {
+              "type": "string"
+            },
+            "interfaceType": {
+              "enum": [
+                "STATIC"
+              ]
+            },
+            "prefixLength": {
+              "format": "int32",
+              "maximum": 127,
+              "minimum": 64,
+              "type": "integer"
+            },
+            "routerAdvertisement": {
+              "$ref": "#/$defs/Router advertisement Configuration"
+            }
+          },
+          "required": [
+            "clientAddressAssignment",
+            "hostIpAddress",
+            "interfaceType",
+            "prefixLength"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Ordered firewall policy IDs": {
+      "additionalProperties": false,
+      "properties": {
+        "afterSystemDefined": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "beforeSystemDefined": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "afterSystemDefined",
+        "beforeSystemDefined"
+      ],
+      "type": "object"
+    },
+    "PXE Configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "serverIpAddress": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "filename",
+        "serverIpAddress"
+      ],
+      "type": "object"
+    },
+    "Patch firewall policy": {
+      "additionalProperties": false,
+      "properties": {
+        "loggingEnabled": {
+          "type": "boolean"
+        },
+        "reportFlowEnabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "Port action request": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "POWER_CYCLE"
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Port matching": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "PORT_NUMBER"
+              ]
+            },
+            "value": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "stop": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "PORT_NUMBER_RANGE"
+              ]
+            }
+          },
+          "required": [
+            "start",
+            "stop",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Router advertisement Configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "priority": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "priority"
+      ],
+      "type": "object"
+    },
+    "Switch Managed IPv4 Configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "additionalHostIpSubnets": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "type": "array"
+        },
+        "autoScaleEnabled": {
+          "type": "boolean"
+        },
+        "dhcpConfiguration": {
+          "$ref": "#/$defs/Switch Managed IPv4 DHCP Configuration"
+        },
+        "hostIpAddress": {
+          "type": "string"
+        },
+        "prefixLength": {
+          "format": "int32",
+          "maximum": 30,
+          "minimum": 8,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "autoScaleEnabled",
+        "hostIpAddress",
+        "prefixLength"
+      ],
+      "type": "object"
+    },
+    "Switch Managed IPv4 DHCP Configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dhcpServerIpAddresses": {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "mode": {
+              "enum": [
+                "RELAY"
+              ]
+            }
+          },
+          "required": [
+            "dhcpServerIpAddresses",
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dnsServerIpAddressesOverride": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array"
+            },
+            "domainName": {
+              "type": "string"
+            },
+            "gatewayIpAddressOverride": {
+              "type": "string"
+            },
+            "ipAddressRange": {
+              "$ref": "#/$defs/IP address range"
+            },
+            "leaseTimeSeconds": {
+              "format": "int32",
+              "maximum": 31536000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "enum": [
+                "SERVER"
+              ]
+            }
+          },
+          "required": [
+            "ipAddressRange",
+            "leaseTimeSeconds",
+            "mode"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WAN NAT Outbound Configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipAddressSelectionMode": {
+              "enum": [
+                "MAIN",
+                "ALL"
+              ],
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "AUTO"
+              ]
+            },
+            "wanInterfaceId": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ipAddressSelectionMode",
+            "type",
+            "wanInterfaceId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ipAddressSelectors": {
+              "items": {
+                "$ref": "#/$defs/IP address selector"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "STATIC"
+              ]
+            },
+            "wanInterfaceId": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ipAddressSelectors",
+            "type",
+            "wanInterfaceId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Wifi Radius NAS ID configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "enum": [
+                "DEVICE_MAC_ADDRESS",
+                "DEVICE_NAME",
+                "SITE_NAME",
+                "BSSID"
+              ],
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "DERIVED"
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "USER_DEFINED"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Wifi broadcast create or update": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "basicDataRateKbpsByFrequencyGHz": {
+              "$ref": "#/$defs/IntegrationWifiBasicDataRateConfigurationDto"
+            },
+            "blackoutScheduleConfiguration": {
+              "$ref": "#/$defs/Integration blackout schedule configuration"
+            },
+            "broadcastingDeviceFilter": {
+              "$ref": "#/$defs/Broadcasting device filter"
+            },
+            "channel2gLockedTo6": {
+              "default": false,
+              "type": "boolean"
+            },
+            "clientFilteringPolicy": {
+              "$ref": "#/$defs/IntegrationWifiClientFilteringPolicyDto"
+            },
+            "clientIsolationEnabled": {
+              "type": "boolean"
+            },
+            "dtimPeriod2gLockedTo3": {
+              "default": false,
+              "type": "boolean"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "hideName": {
+              "type": "boolean"
+            },
+            "mdnsProxyConfiguration": {
+              "$ref": "#/$defs/mDNS filtering configuration"
+            },
+            "multicastFilteringPolicy": {
+              "$ref": "#/$defs/Multicast filtering policy"
+            },
+            "multicastToUnicastConversionEnabled": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "network": {
+              "$ref": "#/$defs/Wifi network reference"
+            },
+            "securityConfiguration": {
+              "$ref": "#/$defs/Wifi security configuration detailObject"
+            },
+            "type": {
+              "enum": [
+                "IOT_OPTIMIZED"
+              ]
+            },
+            "uapsdEnabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "channel2gLockedTo6",
+            "clientIsolationEnabled",
+            "dtimPeriod2gLockedTo3",
+            "enabled",
+            "hideName",
+            "multicastToUnicastConversionEnabled",
+            "name",
+            "securityConfiguration",
+            "type",
+            "uapsdEnabled"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "advertiseDeviceName": {
+              "type": "boolean"
+            },
+            "arpProxyEnabled": {
+              "type": "boolean"
+            },
+            "bandSteeringEnabled": {
+              "type": "boolean"
+            },
+            "basicDataRateKbpsByFrequencyGHz": {
+              "$ref": "#/$defs/IntegrationWifiBasicDataRateConfigurationDto"
+            },
+            "blackoutScheduleConfiguration": {
+              "$ref": "#/$defs/Integration blackout schedule configuration"
+            },
+            "broadcastingDeviceFilter": {
+              "$ref": "#/$defs/Broadcasting device filter"
+            },
+            "broadcastingFrequenciesGHz": {
+              "items": {
+                "enum": [
+                  2.4,
+                  5,
+                  6
+                ],
+                "type": "number"
+              },
+              "maxItems": 2147483647,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "bssTransitionEnabled": {
+              "type": "boolean"
+            },
+            "channel2gLockedTo6": {
+              "default": false,
+              "type": "boolean"
+            },
+            "clientFilteringPolicy": {
+              "$ref": "#/$defs/IntegrationWifiClientFilteringPolicyDto"
+            },
+            "clientIsolationEnabled": {
+              "type": "boolean"
+            },
+            "dnsAssistanceConfiguration": {
+              "$ref": "#/$defs/DNS assistance configuration"
+            },
+            "dtimPeriod2gLockedTo3": {
+              "default": false,
+              "type": "boolean"
+            },
+            "dtimPeriodByFrequencyGHzOverride": {
+              "$ref": "#/$defs/IntegrationWifiDtimPeriodConfigurationDto"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "handoffSuggestionsConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiHandoffSuggestionsConfigurationDto"
+            },
+            "hideName": {
+              "type": "boolean"
+            },
+            "hotspotConfiguration": {
+              "$ref": "#/$defs/Wifi hotspot configuration"
+            },
+            "mdnsProxyConfiguration": {
+              "$ref": "#/$defs/mDNS filtering configuration"
+            },
+            "mloEnabled": {
+              "type": "boolean"
+            },
+            "multicastFilteringPolicy": {
+              "$ref": "#/$defs/Multicast filtering policy"
+            },
+            "multicastToUnicastConversionEnabled": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "network": {
+              "$ref": "#/$defs/Wifi network reference"
+            },
+            "securityConfiguration": {
+              "$ref": "#/$defs/Wifi security configuration detailObject"
+            },
+            "type": {
+              "enum": [
+                "STANDARD"
+              ]
+            },
+            "uapsdEnabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "advertiseDeviceName",
+            "arpProxyEnabled",
+            "broadcastingFrequenciesGHz",
+            "bssTransitionEnabled",
+            "channel2gLockedTo6",
+            "clientIsolationEnabled",
+            "dtimPeriod2gLockedTo3",
+            "enabled",
+            "hideName",
+            "multicastToUnicastConversionEnabled",
+            "name",
+            "securityConfiguration",
+            "type",
+            "uapsdEnabled"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Wifi hotspot configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "CAPTIVE_PORTAL"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "PASSPOINT"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Wifi network reference": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "NATIVE"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "networkId": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "SPECIFIC"
+              ]
+            }
+          },
+          "required": [
+            "networkId",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Wifi security configuration detailObject": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "encryption": {
+              "enum": [
+                "ENHANCED_OPEN",
+                "ENHANCED_OPEN_WITH_TRANSITION"
+              ],
+              "type": "string"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiNonEnterpriseRadiusConfigurationDto"
+            },
+            "type": {
+              "enum": [
+                "OPEN"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "coaEnabled": {
+              "type": "boolean"
+            },
+            "fastRoamingEnabled": {
+              "type": "boolean"
+            },
+            "groupRekeyIntervalSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "pmfMode": {
+              "enum": [
+                "REQUIRED",
+                "OPTIONAL"
+              ],
+              "type": "string"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiEnterpriseRadiusConfigurationDto"
+            },
+            "type": {
+              "enum": [
+                "WPA2_ENTERPRISE"
+              ]
+            }
+          },
+          "required": [
+            "coaEnabled",
+            "radiusConfiguration",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fastRoamingEnabled": {
+              "type": "boolean"
+            },
+            "groupRekeyIntervalSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "passphrase": {
+              "maxLength": 63,
+              "minLength": 8,
+              "type": "string"
+            },
+            "pmfMode": {
+              "enum": [
+                "REQUIRED",
+                "OPTIONAL"
+              ],
+              "type": "string"
+            },
+            "presharedKeys": {
+              "items": {
+                "$ref": "#/$defs/IntegrationWifiPresharedKeyDto"
+              },
+              "maxItems": 2147483647,
+              "minItems": 1,
+              "type": "array"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiNonEnterpriseRadiusConfigurationDto"
+            },
+            "type": {
+              "enum": [
+                "WPA2_PERSONAL"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "coaEnabled": {
+              "type": "boolean"
+            },
+            "fastRoamingEnabled": {
+              "type": "boolean"
+            },
+            "groupRekeyIntervalSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "pmfMode": {
+              "enum": [
+                "REQUIRED",
+                "OPTIONAL"
+              ],
+              "type": "string"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiEnterpriseRadiusConfigurationDto"
+            },
+            "type": {
+              "enum": [
+                "WPA2_WPA3_ENTERPRISE"
+              ]
+            },
+            "wpa3FastRoamingEnabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "coaEnabled",
+            "pmfMode",
+            "radiusConfiguration",
+            "type",
+            "wpa3FastRoamingEnabled"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fastRoamingEnabled": {
+              "type": "boolean"
+            },
+            "groupRekeyIntervalSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "passphrase": {
+              "maxLength": 63,
+              "minLength": 8,
+              "type": "string"
+            },
+            "pmfMode": {
+              "enum": [
+                "REQUIRED",
+                "OPTIONAL"
+              ],
+              "type": "string"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiNonEnterpriseRadiusConfigurationDto"
+            },
+            "saeConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiSaeConfigurationDto"
+            },
+            "type": {
+              "enum": [
+                "WPA2_WPA3_PERSONAL"
+              ]
+            },
+            "wpa3FastRoamingEnabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "passphrase",
+            "pmfMode",
+            "saeConfiguration",
+            "type",
+            "wpa3FastRoamingEnabled"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "coaEnabled": {
+              "type": "boolean"
+            },
+            "fastRoamingEnabled": {
+              "type": "boolean"
+            },
+            "groupRekeyIntervalSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiEnterpriseRadiusConfigurationDto"
+            },
+            "securityMode": {
+              "enum": [
+                "DEFAULT",
+                "HIGH_SECURITY_192_BIT"
+              ],
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "WPA3_ENTERPRISE"
+              ]
+            }
+          },
+          "required": [
+            "coaEnabled",
+            "radiusConfiguration",
+            "securityMode",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fastRoamingEnabled": {
+              "type": "boolean"
+            },
+            "groupRekeyIntervalSeconds": {
+              "format": "int32",
+              "maximum": 86400,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "passphrase": {
+              "maxLength": 63,
+              "minLength": 8,
+              "type": "string"
+            },
+            "radiusConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiNonEnterpriseRadiusConfigurationDto"
+            },
+            "saeConfiguration": {
+              "$ref": "#/$defs/IntegrationWifiSaeConfigurationDto"
+            },
+            "type": {
+              "enum": [
+                "WPA3_PERSONAL"
+              ]
+            }
+          },
+          "required": [
+            "passphrase",
+            "saeConfiguration",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "mDNS filtering configuration": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "AUTO"
+              ]
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "CUSTOM"
+              ]
+            },
+            "policies": {
+              "items": {
+                "$ref": "#/$defs/mDNS proxy policy"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "policies"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "mDNS proxy policy": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "ALLOW"
+              ]
+            },
+            "bridgingNetworkIds": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 2147483647,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "deviceFilter": {
+              "$ref": "#/$defs/Broadcasting device filter"
+            },
+            "serviceFilter": {
+              "items": {
+                "$ref": "#/$defs/mDNS service"
+              },
+              "maxItems": 2147483647,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "enum": [
+                "BLOCK"
+              ]
+            },
+            "deviceFilter": {
+              "$ref": "#/$defs/Broadcasting device filter"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "mDNS service": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "CUSTOM"
+              ]
+            },
+            "typeDomain": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "typeDomain"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "enum": [
+                "AMAZON_DEVICES",
+                "ANDROID_TV_REMOTE",
+                "APPLE_AIR_DROP",
+                "APPLE_AIR_PLAY",
+                "APPLE_FILE_SHARING",
+                "APPLE_ICHAT",
+                "APPLE_ITUNES",
+                "AQARA",
+                "BOSE",
+                "DNS_SERVICE_DISCOVERY",
+                "FTP_SERVERS",
+                "GOOGLE_CHROMECAST",
+                "HOMEKIT",
+                "MATTER_NETWORK",
+                "PHILIPS_HUE",
+                "PRINTERS",
+                "ROKU",
+                "SCANNERS",
+                "SHELLY",
+                "SONOS",
+                "SPOTIFY_CONNECT",
+                "SSH_SERVERS",
+                "TIME_CAPSULE",
+                "WEB_SERVERS",
+                "WINDOWS_FILE_SHARING_SAMBA"
+              ],
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "PREDEFINED"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "operations": {
+    "adoptDevice": {
+      "body": {
+        "$ref": "#/$defs/IntegrationDeviceAdoptionRequestDto"
+      },
+      "group": "UniFi Devices",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices"
+    },
+    "createAclRule": {
+      "body": {
+        "$ref": "#/$defs/ACL rule update"
+      },
+      "group": "Access Control (ACL Rules)",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules"
+    },
+    "createDnsPolicy": {
+      "body": {
+        "$ref": "#/$defs/Create or update DNS policy"
+      },
+      "group": "DNS Policies",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/dns/policies"
+    },
+    "createFirewallPolicy": {
+      "body": {
+        "$ref": "#/$defs/Create or update firewall policy"
+      },
+      "group": "Firewall",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies"
+    },
+    "createFirewallZone": {
+      "body": {
+        "$ref": "#/$defs/Create or update firewall zone"
+      },
+      "group": "Firewall",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/zones"
+    },
+    "createNetwork": {
+      "body": {
+        "$ref": "#/$defs/Create or update Network"
+      },
+      "group": "Networks",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/networks"
+    },
+    "createTrafficMatchingList": {
+      "body": {
+        "$ref": "#/$defs/Create or update traffic matching list"
+      },
+      "group": "Traffic Matching Lists",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/traffic-matching-lists"
+    },
+    "createVouchers": {
+      "body": {
+        "$ref": "#/$defs/Hotspot voucher creation request"
+      },
+      "group": "Hotspot",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/vouchers"
+    },
+    "createWifiBroadcast": {
+      "body": {
+        "$ref": "#/$defs/Wifi broadcast create or update"
+      },
+      "group": "WiFi Broadcasts",
+      "method": "POST",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/wifi/broadcasts"
+    },
+    "deleteAclRule": {
+      "group": "Access Control (ACL Rules)",
+      "method": "DELETE",
+      "parameters": {
+        "aclRuleId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules/{aclRuleId}"
+    },
+    "deleteDnsPolicy": {
+      "group": "DNS Policies",
+      "method": "DELETE",
+      "parameters": {
+        "dnsPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/dns/policies/{dnsPolicyId}"
+    },
+    "deleteFirewallPolicy": {
+      "group": "Firewall",
+      "method": "DELETE",
+      "parameters": {
+        "firewallPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}"
+    },
+    "deleteFirewallZone": {
+      "group": "Firewall",
+      "method": "DELETE",
+      "parameters": {
+        "firewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/zones/{firewallZoneId}"
+    },
+    "deleteNetwork": {
+      "group": "Networks",
+      "method": "DELETE",
+      "parameters": {
+        "force": {
+          "default": false,
+          "required": false,
+          "type": "boolean"
+        },
+        "networkId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/networks/{networkId}"
+    },
+    "deleteTrafficMatchingList": {
+      "group": "Traffic Matching Lists",
+      "method": "DELETE",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "trafficMatchingListId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}"
+    },
+    "deleteVoucher": {
+      "group": "Hotspot",
+      "method": "DELETE",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "voucherId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/vouchers/{voucherId}"
+    },
+    "deleteVouchers": {
+      "group": "Hotspot",
+      "method": "DELETE",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/vouchers"
+    },
+    "deleteWifiBroadcast": {
+      "group": "WiFi Broadcasts",
+      "method": "DELETE",
+      "parameters": {
+        "force": {
+          "default": false,
+          "required": false,
+          "type": "boolean"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "wifiBroadcastId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}"
+    },
+    "executeAdoptedDeviceAction": {
+      "body": {
+        "$ref": "#/$defs/Device action request"
+      },
+      "group": "UniFi Devices",
+      "method": "POST",
+      "parameters": {
+        "deviceId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices/{deviceId}/actions"
+    },
+    "executeConnectedClientAction": {
+      "body": {
+        "$ref": "#/$defs/Client action request"
+      },
+      "group": "Clients",
+      "method": "POST",
+      "parameters": {
+        "clientId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/clients/{clientId}/actions"
+    },
+    "executePortAction": {
+      "body": {
+        "$ref": "#/$defs/Port action request"
+      },
+      "group": "UniFi Devices",
+      "method": "POST",
+      "parameters": {
+        "deviceId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "portIdx": {
+          "format": "int32",
+          "required": true,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions"
+    },
+    "getAclRule": {
+      "group": "Access Control (ACL Rules)",
+      "method": "GET",
+      "parameters": {
+        "aclRuleId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules/{aclRuleId}"
+    },
+    "getAclRuleOrdering": {
+      "group": "Access Control (ACL Rules)",
+      "method": "GET",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules/ordering"
+    },
+    "getAclRulePage": {
+      "group": "Access Control (ACL Rules)",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules"
+    },
+    "getAdoptedDeviceDetails": {
+      "group": "UniFi Devices",
+      "method": "GET",
+      "parameters": {
+        "deviceId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices/{deviceId}"
+    },
+    "getAdoptedDeviceLatestStatistics": {
+      "group": "UniFi Devices",
+      "method": "GET",
+      "parameters": {
+        "deviceId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices/{deviceId}/statistics/latest"
+    },
+    "getAdoptedDeviceOverviewPage": {
+      "group": "UniFi Devices",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices"
+    },
+    "getConnectedClientDetails": {
+      "group": "Clients",
+      "method": "GET",
+      "parameters": {
+        "clientId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/clients/{clientId}"
+    },
+    "getConnectedClientOverviewPage": {
+      "group": "Clients",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/clients"
+    },
+    "getCountries": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "path": "/v1/countries"
+    },
+    "getDeviceTagPage": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/device-tags"
+    },
+    "getDnsPolicy": {
+      "group": "DNS Policies",
+      "method": "GET",
+      "parameters": {
+        "dnsPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/dns/policies/{dnsPolicyId}"
+    },
+    "getDnsPolicyPage": {
+      "group": "DNS Policies",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/dns/policies"
+    },
+    "getDpiApplicationCategories": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "path": "/v1/dpi/categories"
+    },
+    "getDpiApplications": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "path": "/v1/dpi/applications"
+    },
+    "getFirewallPolicies": {
+      "group": "Firewall",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies"
+    },
+    "getFirewallPolicy": {
+      "group": "Firewall",
+      "method": "GET",
+      "parameters": {
+        "firewallPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}"
+    },
+    "getFirewallPolicyOrdering": {
+      "group": "Firewall",
+      "method": "GET",
+      "parameters": {
+        "destinationFirewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "sourceFirewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies/ordering"
+    },
+    "getFirewallZone": {
+      "group": "Firewall",
+      "method": "GET",
+      "parameters": {
+        "firewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/zones/{firewallZoneId}"
+    },
+    "getFirewallZones": {
+      "group": "Firewall",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/zones"
+    },
+    "getGuest": {
+      "group": "Hotspot",
+      "method": "GET",
+      "parameters": {
+        "guestId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/guests/{guestId}"
+    },
+    "getGuests": {
+      "group": "Hotspot",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/guests"
+    },
+    "getInfo": {
+      "group": "Application Info",
+      "method": "GET",
+      "parameters": {},
+      "path": "/v1/info"
+    },
+    "getLag": {
+      "group": "Switching",
+      "method": "GET",
+      "parameters": {
+        "lagId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/switching/lags/{lagId}"
+    },
+    "getLagPage": {
+      "group": "Switching",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/switching/lags"
+    },
+    "getMcLagDomain": {
+      "group": "Switching",
+      "method": "GET",
+      "parameters": {
+        "mcLagDomainId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId}"
+    },
+    "getMcLagDomainPage": {
+      "group": "Switching",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/switching/mc-lag-domains"
+    },
+    "getNetworkDetails": {
+      "group": "Networks",
+      "method": "GET",
+      "parameters": {
+        "networkId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/networks/{networkId}"
+    },
+    "getNetworkReferences": {
+      "group": "Networks",
+      "method": "GET",
+      "parameters": {
+        "networkId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/networks/{networkId}/references"
+    },
+    "getNetworksOverviewPage": {
+      "group": "Networks",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/networks"
+    },
+    "getPendingDevicePage": {
+      "group": "UniFi Devices",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "path": "/v1/pending-devices"
+    },
+    "getRadiusProfileOverviewPage": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/radius/profiles"
+    },
+    "getSiteOverviewPage": {
+      "group": "Sites",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "path": "/v1/sites"
+    },
+    "getSiteToSiteVpnTunnelPage": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/vpn/site-to-site-tunnels"
+    },
+    "getSwitchStack": {
+      "group": "Switching",
+      "method": "GET",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "switchStackId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/switching/switch-stacks/{switchStackId}"
+    },
+    "getSwitchStackPage": {
+      "group": "Switching",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/switching/switch-stacks"
+    },
+    "getTrafficMatchingList": {
+      "group": "Traffic Matching Lists",
+      "method": "GET",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "trafficMatchingListId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}"
+    },
+    "getTrafficMatchingLists": {
+      "group": "Traffic Matching Lists",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/traffic-matching-lists"
+    },
+    "getVoucher": {
+      "group": "Hotspot",
+      "method": "GET",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "voucherId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/vouchers/{voucherId}"
+    },
+    "getVouchers": {
+      "group": "Hotspot",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 100,
+          "format": "int32",
+          "maximum": 1000,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/vouchers"
+    },
+    "getVpnServerPage": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/vpn/servers"
+    },
+    "getWansOverviewPage": {
+      "group": "Supporting Resources",
+      "method": "GET",
+      "parameters": {
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/wans"
+    },
+    "getWifiBroadcastDetails": {
+      "group": "WiFi Broadcasts",
+      "method": "GET",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "wifiBroadcastId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}"
+    },
+    "getWifiBroadcastPage": {
+      "group": "WiFi Broadcasts",
+      "method": "GET",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": false,
+          "type": "string"
+        },
+        "limit": {
+          "default": 25,
+          "format": "int32",
+          "maximum": 200,
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "format": "int32",
+          "minimum": 0,
+          "required": false,
+          "type": "integer"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/wifi/broadcasts"
+    },
+    "issuePersonalWifiPassword": {
+      "group": "Hotspot",
+      "method": "POST",
+      "parameters": {
+        "guestId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password"
+    },
+    "patchFirewallPolicy": {
+      "body": {
+        "$ref": "#/$defs/Patch firewall policy"
+      },
+      "group": "Firewall",
+      "method": "PATCH",
+      "parameters": {
+        "firewallPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}"
+    },
+    "removeDevice": {
+      "group": "UniFi Devices",
+      "method": "DELETE",
+      "parameters": {
+        "deviceId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/devices/{deviceId}"
+    },
+    "revokePersonalWifiPassword": {
+      "group": "Hotspot",
+      "method": "DELETE",
+      "parameters": {
+        "guestId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password"
+    },
+    "unauthorizeGuest": {
+      "group": "Hotspot",
+      "method": "DELETE",
+      "parameters": {
+        "guestId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/guests/{guestId}"
+    },
+    "unauthorizeGuests": {
+      "group": "Hotspot",
+      "method": "DELETE",
+      "parameters": {
+        "filter": {
+          "minLength": 1,
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/hotspot/guests"
+    },
+    "updateAclRule": {
+      "body": {
+        "$ref": "#/$defs/ACL rule update"
+      },
+      "group": "Access Control (ACL Rules)",
+      "method": "PUT",
+      "parameters": {
+        "aclRuleId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules/{aclRuleId}"
+    },
+    "updateAclRuleOrdering": {
+      "body": {
+        "$ref": "#/$defs/ACL rule ordering"
+      },
+      "group": "Access Control (ACL Rules)",
+      "method": "PUT",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/acl-rules/ordering"
+    },
+    "updateDnsPolicy": {
+      "body": {
+        "$ref": "#/$defs/Create or update DNS policy"
+      },
+      "group": "DNS Policies",
+      "method": "PUT",
+      "parameters": {
+        "dnsPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/dns/policies/{dnsPolicyId}"
+    },
+    "updateFirewallPolicy": {
+      "body": {
+        "$ref": "#/$defs/Create or update firewall policy"
+      },
+      "group": "Firewall",
+      "method": "PUT",
+      "parameters": {
+        "firewallPolicyId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies/{firewallPolicyId}"
+    },
+    "updateFirewallPolicyOrdering": {
+      "body": {
+        "$ref": "#/$defs/IntegrationFirewallPolicyOrderingDto"
+      },
+      "group": "Firewall",
+      "method": "PUT",
+      "parameters": {
+        "destinationFirewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "sourceFirewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/policies/ordering"
+    },
+    "updateFirewallZone": {
+      "body": {
+        "$ref": "#/$defs/Create or update firewall zone"
+      },
+      "group": "Firewall",
+      "method": "PUT",
+      "parameters": {
+        "firewallZoneId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/firewall/zones/{firewallZoneId}"
+    },
+    "updateNetwork": {
+      "body": {
+        "$ref": "#/$defs/Create or update Network"
+      },
+      "group": "Networks",
+      "method": "PUT",
+      "parameters": {
+        "networkId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/networks/{networkId}"
+    },
+    "updateTrafficMatchingList": {
+      "body": {
+        "$ref": "#/$defs/Create or update traffic matching list"
+      },
+      "group": "Traffic Matching Lists",
+      "method": "PUT",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "trafficMatchingListId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/traffic-matching-lists/{trafficMatchingListId}"
+    },
+    "updateWifiBroadcast": {
+      "body": {
+        "$ref": "#/$defs/Wifi broadcast create or update"
+      },
+      "group": "WiFi Broadcasts",
+      "method": "PUT",
+      "parameters": {
+        "siteId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        },
+        "wifiBroadcastId": {
+          "format": "uuid",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "path": "/v1/sites/{siteId}/wifi/broadcasts/{wifiBroadcastId}"
+    }
+  },
+  "sha256": "3fd67953a10915da26e6d6b9f2ce82a719fe6a00cff95e9d121478b378054b84",
+  "source": "https://developer.ui.com/network/v11.1.65/openapi.json",
+  "version": "11.1.65"
+}

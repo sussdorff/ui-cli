@@ -2,14 +2,13 @@
 
 import asyncio
 import os
+from collections.abc import Coroutine, Iterator
 from contextlib import contextmanager
-from typing import TypeVar
+from typing import Any
 
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from ui_cli.output import console
-
-T = TypeVar("T")
 
 # Store timeout override globally for subcommands to access
 _timeout_override: int | None = None
@@ -53,7 +52,7 @@ def get_timeout() -> int | None:
 
 
 @contextmanager
-def spinner(message: str = "Connecting..."):
+def spinner(message: str = "Connecting...") -> Iterator[None]:
     """Context manager that shows a spinner while executing.
 
     Usage:
@@ -70,7 +69,7 @@ def spinner(message: str = "Connecting..."):
         yield
 
 
-def run_with_spinner(coro, message: str = "Connecting...") -> T:
+def run_with_spinner[T](coro: Coroutine[Any, Any, T], message: str = "Connecting...") -> T:
     """Run an async coroutine with a spinner.
 
     Spinner is automatically disabled in CI/CD environments.

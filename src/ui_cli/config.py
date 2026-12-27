@@ -78,6 +78,11 @@ class Settings(BaseSettings):
         description="Verify SSL certificates (disable for self-signed)",
     )
 
+    # Optional, independently provisioned GET access. The protected key never enters Settings.
+    network_read_key: str = Field(default="", repr=False, exclude=True)
+    network_site_id: str = ""
+    network_ca_file: str = ""
+
     @property
     def is_configured(self) -> bool:
         """Check if Site Manager API key is configured."""

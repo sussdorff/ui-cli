@@ -166,43 +166,31 @@ View network configuration.
 
 ---
 
+### DHCP and DNS changes
+
+**ui lo networks update** prepares a single network change. See the
+[official Network API and macOS approval guide](network-api.md) for pool checks,
+plans and approval.
+
 ## Firewall
 
-Inspect firewall configuration.
-
-### List Rules
+Use [the official Network API](network-api.md) for agent access and all zone
+policy changes. **lo firewall add** now previews a change. The legacy direct
+confirmation flag is no longer available.
 
 ```bash
-./ui lo firewall list
-./ui lo firewall list --ruleset WAN_IN    # Filter by ruleset
-./ui lo firewall list --ruleset LAN_IN
-./ui lo firewall list -v                   # Verbose
+ui api firewall list
+ui api firewall zones
+ui api firewall add "Print service" --src 192.0.2.10 --dst 198.51.100.40 \
+  --protocol tcp --dst-port 631 --out "$HOME/print.plan.json"
+ui api apply "$HOME/print.plan.json"
 ```
 
-### Add Rule
+Existing table views with legacy credentials remain available.
 
 ```bash
-./ui lo firewall add "Allow Hermes to MacBook MoneyMoney MCP" \
-  --ruleset LAN_IN \
-  --action accept \
-  --protocol tcp \
-  --src 192.168.60.63/32 \
-  --dst 192.168.2.120/32 \
-  --dst-port 3850 \
-  --before "VLAN60" \
-  --logging \
-  -y
-
-./ui lo firewall add "Allow MCP" --protocol tcp --dst-port 3850 --dry-run -o json
-```
-
-### List Groups
-
-View address and port groups.
-
-```bash
-./ui lo firewall groups
-./ui lo firewall groups -v     # Show group members
+ui lo firewall list --zone Internal
+ui lo firewall groups
 ```
 
 ---

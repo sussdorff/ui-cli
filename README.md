@@ -21,6 +21,7 @@
 
 - [Overview](#overview)
 - [Installation](#installation)
+- [Official Network API and macOS approval](#official-network-api-and-macos-approval)
 - [Configuration](#configuration)
 - [Quick Start](#quick-start)
 - [Cloud API Commands](#cloud-api-commands)
@@ -36,10 +37,11 @@
 
 ## Overview
 
-UI-CLI is a comprehensive command-line tool for managing UniFi network infrastructure. It provides two connection modes to cover all management scenarios:
+UI-CLI is a comprehensive command-line tool for managing UniFi network infrastructure. It provides three connection modes to cover all management scenarios:
 
 | Mode | Connection | Use Cases |
 |------|------------|-----------|
+| **Network Integration API** | Verified local HTTPS | Agent-readable discovery, firewall and DHCP plans, macOS approval |
 | **Cloud API** | Via `api.ui.com` | Multi-site management, ISP metrics, SD-WAN, remote access |
 | **Local API** | Direct to controller | Real-time client control, device management, bulk actions |
 
@@ -57,7 +59,7 @@ UI-CLI is a comprehensive command-line tool for managing UniFi network infrastru
 - **Client Groups** - Create named groups of devices for bulk actions (e.g., "Kids Devices", "Smart Bulbs"), supports static groups with manual membership and auto groups with pattern-based rules (vendor, hostname, network, IP range)
 - **Device Control** - List all network devices, restart or upgrade firmware, toggle locate LED for physical identification, adopt new devices
 - **Network Visibility** - View all networks and VLANs with DHCP configuration, monitor site health (WAN/LAN/WLAN/VPN status), browse recent events and alerts
-- **Security & Firewall** - Inspect firewall rules by ruleset, view address and port groups, list port forwarding rules
+- **Security & Firewall** - Inspect zone policies, preview and approve changes, view address and port groups
 - **Traffic Analytics** - Deep packet inspection (DPI) statistics by application, per-client traffic breakdown, daily and hourly bandwidth reports
 - **Guest Management** - Create hotspot vouchers with custom duration, data limits, and speed caps, list and delete existing vouchers
 - **Configuration Export** - Export running config to YAML/JSON for backup, filter by section (networks, wireless, firewall, devices)
@@ -158,6 +160,32 @@ ui --help            # After pip install (if in PATH)
 ```
 
 ---
+
+## Official Network API and macOS approval
+
+Use [the Network API guide](pages/commands/network-api.md) for the agent workflow.
+The operation catalog and input schemas are available offline. Keep the write
+key in a 1Password vault outside the agent's reach. Supply it once through
+private redirected input, such as a T3 Code secret card. The Mac helper stores
+a Secure Enclave protected copy. Approve each change in the
+macOS system dialog with your Mac login password, even with the lid closed.
+Touch ID is optional. Reads also request approval unless you configure a
+separate read-only credential.
+
+```bash
+ui api operations --group firewall
+ui api describe updateNetwork
+ui api install-helper
+ui api status
+ui api test-approval
+ui api enroll --controller https://gateway.example --key-stdin < "$KEY_FILE"
+ui api firewall list
+ui api dhcp leases --vlan 60
+ui api dhcp --vlan 60 --start .100 --stop .254
+```
+
+Keep legacy administrator credentials out of the agent account. The following
+configuration sections describe the separate cloud and legacy clients.
 
 ## Configuration
 
@@ -495,35 +523,21 @@ Requires `UNIFI_CONTROLLER_URL`, `UNIFI_CONTROLLER_USERNAME`, and `UNIFI_CONTROL
 
 ### Firewall
 
+Use the [official Network API](pages/commands/network-api.md) for zone policies.
+The old **lo firewall add** also prepares a plan. The previous direct write
+flag **--yes** has been removed. **lo networks update** now takes one network
+per plan and requires a separate approval to write.
+
 ```bash
-# Firewall rules
-./ui lo firewall list                  # All firewall rules
-./ui lo firewall list --ruleset WAN_IN # Filter by ruleset
-./ui lo firewall list --ruleset LAN_IN
-./ui lo firewall list --ruleset WAN_OUT
-./ui lo firewall list -v               # Verbose with full details
-./ui lo firewall list -o json          # JSON output
-
-# Create a targeted inter-VLAN allow rule
-./ui lo firewall add "Allow Hermes to MacBook MoneyMoney MCP" \
-  --ruleset LAN_IN \
-  --action accept \
-  --protocol tcp \
-  --src 192.168.60.63/32 \
-  --dst 192.168.2.120/32 \
-  --dst-port 3850 \
-  --before "VLAN60" \
-  --logging \
-  -y
-
-# Preview the UniFi payload without changing the controller
-./ui lo firewall add "Allow MCP" --protocol tcp --dst-port 3850 --dry-run -o json
-
-# Address and port groups
-./ui lo firewall groups                # List all groups
-./ui lo firewall groups -v             # Show group members
-./ui lo firewall groups -o json        # JSON output
+ui api firewall list
+ui api firewall zones
+ui api firewall add "Print service" --src 192.0.2.10 --dst 198.51.100.40 \
+  --protocol tcp --dst-port 631 --out "$HOME/print.plan.json"
+ui api apply "$HOME/print.plan.json"
 ```
+
+The legacy **lo firewall list** and **lo firewall groups** table views use
+their own controller credentials.
 
 ### Port Forwarding
 
@@ -867,6 +881,7 @@ NO_COLOR=1 ./ui lo health
 
 ```
 ./ui
+├── api                 # Official Network API and macOS approval
 ├── status              # Check Cloud API connection
 ├── version             # Show CLI version
 ├── speedtest           # Run/view speed test
@@ -965,18 +980,18 @@ NO_COLOR=1 ./ui lo health
 ./ui lo networks
 ├── list                # List networks/VLANs
 │   └── -v              # Verbose
-└── get <ID>            # Network details
+├── get <ID>            # Network details
+└── update <ID>         # Preview a DHCP or DNS change
 
 ./ui lo firewall
 ├── list                # List firewall rules
-│   ├── --ruleset       # Filter by ruleset
+│   ├── --zone          # Filter by zone
 │   └── -v              # Verbose
-├── add <name>          # Create a firewall rule
-│   ├── --src/--dst     # IPv4 address/CIDR filters
+├── add <name>          # Prepare a zone policy
+│   ├── --src/--dst     # Host addresses
 │   ├── --dst-port      # Destination port/list/range
-│   └── --before        # Place before rule ID/name
+│   └── --out           # Save an approval plan
 └── groups              # List address/port groups
-    └── -v              # Show members
 
 ./ui lo portfwd
 └── list                # List port forwards

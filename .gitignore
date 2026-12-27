@@ -93,6 +93,12 @@ uv.lock
 # Local caches from other CLI tooling
 aiohomematic_storage/
 
+# Local approval builds and private change artifacts
+.build/
+.swiftpm/
+*.plan.json
+*.receipt.json
+
 
 # Gas City
 .gc/artifacts/

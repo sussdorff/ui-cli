@@ -1,83 +1,87 @@
-"""Unit tests for local firewall commands (zone-based policies)."""
+"""Official zone firewall planning through both CLI entry points."""
 
 import json
+from copy import deepcopy
 
+import pytest
 from typer.testing import CliRunner
 
+from ui_cli import config
 from ui_cli.main import app
+from ui_cli.network import plans
+from ui_cli.network.client import Network
+from ui_cli.network.contract import NetworkError
 
 runner = CliRunner()
-
-
-# Zone/network fixtures mirroring a real UniFi OS controller layout:
-#   192.168.60.0/24 (Services/DMZ) -> zone Dmz
-#   192.168.2.0/24  (Management)   -> zone Internal
+SITE, DMZ, LAN, POLICY, PEER, LAST = [f"00000000-0000-4000-8000-{i:012}" for i in range(6)]
 ZONES = [
-    {
-        "_id": "zone-internal",
-        "name": "Internal",
-        "zone_key": "internal",
-        "network_ids": ["net-mgmt"],
-    },
-    {
-        "_id": "zone-dmz",
-        "name": "Dmz",
-        "zone_key": "dmz",
-        "network_ids": ["net-dmz"],
-    },
+    {"id": DMZ, "name": "Dmz", "networkIds": ["services"]},
+    {"id": LAN, "name": "Internal", "networkIds": ["mgmt"]},
 ]
-
 NETWORKS = [
-    {"_id": "net-mgmt", "name": "Management", "ip_subnet": "192.168.2.1/24"},
-    {"_id": "net-dmz", "name": "Services/DMZ", "ip_subnet": "192.168.60.1/24"},
+    {
+        "id": "mgmt",
+        "zoneId": LAN,
+        "ipv4Configuration": {"hostIpAddress": "192.168.2.1", "prefixLength": 24},
+    },
+    {
+        "id": "services",
+        "zoneId": DMZ,
+        "ipv4Configuration": {"hostIpAddress": "192.168.60.1", "prefixLength": 24},
+    },
 ]
+RULE = {
+    "id": POLICY,
+    "metadata": {"origin": "USER_DEFINED"},
+    "index": 4,
+    "name": "Service",
+    "source": {"zoneId": DMZ},
+    "destination": {"zoneId": LAN},
+    "action": {"type": "BLOCK"},
+    "enabled": True,
+    "ipProtocolScope": {"ipVersion": "IPV4"},
+    "loggingEnabled": False,
+    "reportFlowEnabled": True,
+    "schedule": None,
+}
+ORDER = {
+    "orderedFirewallPolicyIds": {
+        "beforeSystemDefined": [POLICY, PEER],
+        "afterSystemDefined": [LAST],
+    }
+}
 
 
-class FakeFirewallClient:
-    """Async fake for firewall command tests."""
-
-    instances: list["FakeFirewallClient"] = []
-
-    def __init__(self):
-        self.created_payloads: list[dict] = []
-        type(self).instances.append(self)
-
-    async def get_firewall_zones(self) -> list[dict]:
-        return ZONES
-
-    async def get_networks(self) -> list[dict]:
-        return NETWORKS
-
-    async def create_firewall_policy(self, payload: dict) -> dict:
-        self.created_payloads.append(payload)
-        return {"_id": "policy-new", **payload}
-
-
-def reset_fake_client() -> None:
-    FakeFirewallClient.instances = []
-
-
-def created_payloads() -> list[dict]:
-    return [p for inst in FakeFirewallClient.instances for p in inst.created_payloads]
-
-
-def test_firewall_add_builds_zone_policy_payload(monkeypatch):
-    """firewall add resolves zones from IPs and builds an ALLOW policy."""
-    reset_fake_client()
-    monkeypatch.setattr(
-        "ui_cli.commands.local.firewall.UniFiLocalClient",
-        FakeFirewallClient,
+@pytest.fixture
+def state(monkeypatch):
+    data = deepcopy(
+        {
+            "getFirewallZones": ZONES,
+            "getNetworksOverviewPage": NETWORKS,
+            "getFirewallPolicies": [RULE],
+            "getFirewallPolicyOrdering": ORDER,
+        }
     )
+    monkeypatch.setattr(config.settings, "network_read_key", "test-read")
+    monkeypatch.setattr(config.settings, "controller_url", "https://gateway.test")
+    monkeypatch.setattr(config.settings, "network_site_id", SITE)
 
+    def batch(self, requests):
+        return [deepcopy(data[r["operation"]]) for r in requests]
+
+    monkeypatch.setattr(Network, "batch", batch)
+    return data
+
+
+def test_add_resolves_hosts_and_only_writes_a_private_plan(state, tmp_path):
+    out = tmp_path / "allow.plan.json"
     result = runner.invoke(
         app,
         [
             "lo",
             "firewall",
             "add",
-            "Allow Hermes to MacBook MoneyMoney MCP",
-            "--ruleset",
-            "LAN_IN",
+            "Allow printing",
             "--action",
             "accept",
             "--protocol",
@@ -87,201 +91,125 @@ def test_firewall_add_builds_zone_policy_payload(monkeypatch):
             "--dst",
             "192.168.2.120/32",
             "--dst-port",
-            "3850",
+            "631,8000-8002",
             "--logging",
-            "--yes",
-            "--output",
-            "json",
+            "--out",
+            str(out),
         ],
-        env={"CI": "true"},
     )
-
     assert result.exit_code == 0, result.output
-    payloads = created_payloads()
-    assert len(payloads) == 1
-    payload = payloads[0]
-
-    assert payload["name"] == "Allow Hermes to MacBook MoneyMoney MCP"
-    assert payload["action"] == "ALLOW"
-    assert payload["protocol"] == "tcp"
-    assert payload["logging"] is True
-    assert payload["enabled"] is True
-    assert payload["ip_version"] == "IPV4"
-    assert payload["create_allow_respond"] is True
-
-    # Source resolved to Dmz, host IP, no port match.
-    assert payload["source"]["zone_id"] == "zone-dmz"
-    assert payload["source"]["matching_target"] == "IP"
-    assert payload["source"]["ips"] == ["192.168.60.63"]
-    assert payload["source"]["port_matching_type"] == "ANY"
-
-    # Destination resolved to Internal, host IP, specific port 3850.
-    assert payload["destination"]["zone_id"] == "zone-internal"
-    assert payload["destination"]["matching_target"] == "IP"
-    assert payload["destination"]["ips"] == ["192.168.2.120"]
-    assert payload["destination"]["port_matching_type"] == "SPECIFIC"
-    assert payload["destination"]["port"] == "3850"
-
-    output = json.loads(result.output)
-    assert output["_id"] == "policy-new"
+    summary = json.loads(result.stdout)
+    assert summary["status"] == "needs_approval"
+    plan = json.loads(out.read_bytes())
+    assert plan["operation"] == "createFirewallPolicy"
+    assert plan["expected"]["getNetworksOverviewPage"] == NETWORKS
+    rule = plan["body"]
+    assert rule["action"] == {"type": "ALLOW", "allowReturnTraffic": True}
+    assert rule["loggingEnabled"] and rule["enabled"]
+    assert rule["ipProtocolScope"] == {
+        "ipVersion": "IPV4",
+        "protocolFilter": {
+            "type": "NAMED_PROTOCOL",
+            "protocol": {"name": "tcp"},
+            "matchOpposite": False,
+        },
+    }
+    assert rule["source"]["zoneId"] == DMZ and rule["destination"]["zoneId"] == LAN
+    assert rule["source"]["trafficFilter"]["ipAddressFilter"]["items"] == [
+        {"type": "IP_ADDRESS", "value": "192.168.60.63"}
+    ]
+    assert rule["destination"]["trafficFilter"]["portFilter"]["items"] == [
+        {"type": "PORT_NUMBER", "value": 631},
+        {"type": "PORT_NUMBER_RANGE", "start": 8000, "stop": 8002},
+    ]
 
 
-def test_firewall_add_dry_run_does_not_create(monkeypatch):
-    """Dry-run prints the payload and does not create a policy."""
-    reset_fake_client()
-    monkeypatch.setattr(
-        "ui_cli.commands.local.firewall.UniFiLocalClient",
-        FakeFirewallClient,
-    )
-
-    result = runner.invoke(
-        app,
-        [
-            "lo",
-            "firewall",
-            "add",
-            "Allow MCP",
-            "--protocol",
-            "tcp",
-            "--src",
-            "192.168.60.63",
-            "--dst",
-            "192.168.2.120",
-            "--dst-port",
-            "3850",
-            "--dry-run",
-            "--output",
-            "json",
-        ],
-        env={"CI": "true"},
-    )
-
+def test_dry_run_explicit_zones_and_no_confirmation_bypass(state):
+    args = [
+        "api",
+        "firewall",
+        "add",
+        "Deny",
+        "--action",
+        "drop",
+        "--src-zone",
+        "dmz",
+        "--dst-zone",
+        LAN,
+        "--protocol",
+        "tcp_udp",
+        "--dst-port",
+        "5353",
+    ]
+    result = runner.invoke(app, [*args, "--dry-run", "-o", "json"])
     assert result.exit_code == 0, result.output
-    assert created_payloads() == []
-    payload = json.loads(result.output)
-    assert payload["name"] == "Allow MCP"
-    assert payload["action"] == "ALLOW"
-    assert payload["destination"]["port"] == "3850"
-    assert payload["source"]["zone_id"] == "zone-dmz"
-    assert payload["destination"]["zone_id"] == "zone-internal"
+    preview = json.loads(result.stdout)
+    assert preview["status"] == "preview"
+    assert preview["body"]["action"] == {"type": "BLOCK"}
+    assert "getNetworksOverviewPage" not in preview["checked"]
+    assert runner.invoke(app, [*args, "--yes"]).exit_code != 0
+    assert runner.invoke(app, ["lo", *args[1:], "--yes"]).exit_code != 0
 
 
-def test_firewall_add_explicit_zones(monkeypatch):
-    """Explicit --src-zone/--dst-zone override auto-resolution."""
-    reset_fake_client()
-    monkeypatch.setattr(
-        "ui_cli.commands.local.firewall.UniFiLocalClient",
-        FakeFirewallClient,
-    )
+@pytest.mark.parametrize(
+    ("args", "error"),
+    [
+        (["--src-zone", "external", "--dst-zone", "Internal"], "Unknown firewall zone"),
+        (["--dst-port", "3850"], "Port filters require"),
+        (["--src", "192.168.60.0/24"], "subnet"),
+        (["--src", "10.99.99.99", "--dst", "192.168.2.120"], "Could not map src IP"),
+        (["--src", "192.168.60.63", "--dst", "::1"], "IP family"),
+        (["--protocol", "tcp", "--dst-port", ","], "Invalid dst port"),
+    ],
+)
+def test_bad_policy_is_rejected(state, args, error):
+    result = runner.invoke(app, ["lo", "firewall", "add", "Invalid", *args])
+    assert result.exit_code == 1
+    assert error in result.stderr
 
+
+def test_move_preserves_both_sides_and_binds_the_zone_pair(state):
     result = runner.invoke(
         app,
-        [
-            "lo",
-            "firewall",
-            "add",
-            "Block external",
-            "--action",
-            "drop",
-            "--src-zone",
-            "external",
-            "--dst-zone",
-            "Internal",
-            "--dst",
-            "192.168.2.120",
-            "--yes",
-            "--output",
-            "json",
-        ],
-        env={"CI": "true"},
+        ["api", "firewall", "move", LAST, "--src-zone", DMZ, "--dst-zone", LAN, "--before", PEER],
     )
-
-    # 'external' is not in the fixture zones -> resolution error.
-    assert result.exit_code == 1
-    assert "Unknown firewall zone" in result.output
-
-
-def test_firewall_add_rejects_port_with_all_protocol(monkeypatch):
-    """Ports require a TCP/UDP protocol."""
-    reset_fake_client()
-    monkeypatch.setattr(
-        "ui_cli.commands.local.firewall.UniFiLocalClient",
-        FakeFirewallClient,
-    )
-
-    result = runner.invoke(
-        app,
-        [
-            "lo",
-            "firewall",
-            "add",
-            "Invalid",
-            "--src",
-            "192.168.60.63",
-            "--dst",
-            "192.168.2.120",
-            "--dst-port",
-            "3850",
-            "--yes",
-        ],
-        env={"CI": "true"},
-    )
-
-    assert result.exit_code == 1
-    assert "Port filters require" in result.output
+    assert result.exit_code == 0, result.output
+    change = json.loads(result.stdout)
+    assert change["parameters"] == {"sourceFirewallZoneId": DMZ, "destinationFirewallZoneId": LAN}
+    assert change["previous"] == ORDER
+    assert change["body"]["orderedFirewallPolicyIds"] == {
+        "beforeSystemDefined": [POLICY, LAST, PEER],
+        "afterSystemDefined": [],
+    }
+    with pytest.raises(NetworkError, match="exactly once"):
+        plans.prepare(
+            Network(),
+            plans.FIREWALL_ORDER,
+            change["parameters"],
+            {
+                "orderedFirewallPolicyIds": {
+                    "beforeSystemDefined": [POLICY],
+                    "afterSystemDefined": [],
+                }
+            },
+        )
 
 
-def test_firewall_add_rejects_subnet(monkeypatch):
-    """Subnet sources are rejected with a helpful message."""
-    reset_fake_client()
-    monkeypatch.setattr(
-        "ui_cli.commands.local.firewall.UniFiLocalClient",
-        FakeFirewallClient,
-    )
-
-    result = runner.invoke(
-        app,
-        [
-            "lo",
-            "firewall",
-            "add",
-            "Subnet rule",
-            "--src",
-            "192.168.60.0/24",
-            "--dst",
-            "192.168.2.120",
-            "--yes",
-        ],
-        env={"CI": "true"},
-    )
-
-    assert result.exit_code == 1
-    assert "subnet" in result.output.lower()
-
-
-def test_firewall_add_unresolvable_ip(monkeypatch):
-    """An IP that maps to no network errors and asks for an explicit zone."""
-    reset_fake_client()
-    monkeypatch.setattr(
-        "ui_cli.commands.local.firewall.UniFiLocalClient",
-        FakeFirewallClient,
-    )
-
-    result = runner.invoke(
-        app,
-        [
-            "lo",
-            "firewall",
-            "add",
-            "Stray IP",
-            "--src",
-            "10.99.99.99",
-            "--dst",
-            "192.168.2.120",
-            "--yes",
-        ],
-        env={"CI": "true"},
-    )
-
-    assert result.exit_code == 1
-    assert "Could not map src IP" in result.output
+def test_disable_is_put_logging_is_patch_and_rollback_checks_live_result(state):
+    result = runner.invoke(app, ["api", "firewall", "set", POLICY, "--disabled"])
+    assert result.exit_code == 0, result.output
+    change = json.loads(result.stdout)
+    assert change["method"] == "PUT"
+    assert change["body"] == {**plans.policy_body(RULE), "enabled": False}
+    assert "index" not in change["body"] and "metadata" not in change["body"]
+    assert "schedule" not in change["body"]
+    result = runner.invoke(app, ["api", "firewall", "set", POLICY, "--logging"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["body"] == {"loggingEnabled": True}
+    assert json.loads(result.stdout)["method"] == "PATCH"
+    after = {**RULE, "enabled": False}
+    receipt = {**change, "after": after, "status": "verified"}
+    with pytest.raises(NetworkError, match="changed"):
+        plans.rollback(Network(), receipt)
+    state["getFirewallPolicies"] = [after]
+    assert plans.rollback(Network(), receipt)["body"] == plans.policy_body(RULE)

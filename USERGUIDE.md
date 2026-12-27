@@ -271,9 +271,11 @@ Shows status of WAN, LAN, WLAN, and VPN subsystems.
 
 #### Firewall Rules
 
+See [Network API and macOS approval](pages/commands/network-api.md) for official reads, firewall approval and DHCP changes. These table commands use separate legacy credentials.
+
 ```bash
 ./ui lo firewall list                     # All rules
-./ui lo firewall list --ruleset WAN_IN    # Filter by ruleset
+./ui lo firewall list --zone Internal      # Filter by zone
 ./ui lo firewall list -v                  # Verbose
 ```
 
@@ -281,7 +283,7 @@ Shows status of WAN, LAN, WLAN, and VPN subsystems.
 
 ```bash
 ./ui lo firewall groups                   # Address/port groups
-./ui lo firewall groups -v                # Show group members
+./ui lo firewall groups -o json           # Show group members
 ```
 
 #### Port Forwarding
