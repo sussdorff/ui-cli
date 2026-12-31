@@ -149,21 +149,119 @@ private func patch() -> Object {
     #expect(try change.reviewText().contains("loggingEnabled"))
 }
 
+private let zones = [["id": resource, "name": "Office"], ["id": second, "name": "DMZ"]]
+private let printer: Object = ["id": second, "ipAddress": "192.0.2.10", "name": "Printer"]
+private let printRule: Object = [
+    "name": "Print", "enabled": true, "loggingEnabled": false,
+    "action": ["type": "ALLOW", "allowReturnTraffic": true] as Object,
+    "source": ["zoneId": resource],
+    "destination": ["zoneId": second, "trafficFilter": [
+        "type": "IP_ADDRESS",
+        "ipAddressFilter": ["type": "IP_ADDRESSES", "matchOpposite": false,
+                            "items": [["type": "IP_ADDRESS", "value": "192.0.2.10"]]] as Object,
+        "portFilter": ["type": "PORTS", "matchOpposite": true, "items": [
+            ["type": "PORT_NUMBER", "value": 631] as Object,
+            ["type": "PORT_NUMBER_RANGE", "start": 9000, "stop": 9005] as Object]] as Object
+    ] as Object] as Object,
+    "ipProtocolScope": ["ipVersion": "IPV4", "protocolFilter": [
+        "type": "NAMED_PROTOCOL", "protocol": ["name": "tcp"], "matchOpposite": false
+    ] as Object] as Object
+]
+
+private func create(_ body: Object = printRule) throws -> Plan {
+    var input = patch()
+    input["operation"] = "createFirewallPolicy"
+    input["parameters"] = [String: String]()
+    input["body"] = body
+    input["expected"] = ["getFirewallPolicies": [Object](), "getFirewallZones": zones,
+                         "ruleClients": [printer]] as Object
+    return try Plan(input: input, target: target(), now: now)
+}
+
 @Test func nativeReviewNamesBothSidesOfAZonePolicy() throws {
-    let zones = [["id": resource, "name": "Office"], ["id": second, "name": "DMZ"]]
-    let input: Object = [
-        "controller": controller, "siteId": site, "version": apiVersion, "createdAt": timestamp,
-        "operation": "createFirewallPolicy", "parameters": [String: String](),
-        "body": ["name": "Print", "action": ["type": "ALLOW"], "source": ["zoneId": resource],
-                 "destination": ["zoneId": second, "trafficFilter": ["type": "PORT",
-                    "portFilter": ["items": [["value": 631]]]] as Object] as Object] as Object,
-        "expected": ["getFirewallPolicies": [Object](), "getFirewallZones": zones] as Object
-    ]
-    let plan = try Plan(input: input, target: target(), now: now)
-    let text = try plan.reviewText()
-    #expect(text.contains("source  \"Office\" · entire zone"))
-    #expect(text.contains("destination  \"DMZ\" ·") && text.contains("631"))
-    #expect(text.contains(plan.request.display))
+    let plan = try create()
+    let text = try safeDisplay(plan.firewallSummary())
+    for phrase in ["Von\tGanze Zone \"Office\"", "Nach\t192.0.2.10 · \"Printer\" · \"DMZ\"",
+                   "Zielport\tALLES AUSSER 631, 9000–9005", "TCP · IPv4", "Erlauben", "Antwortverkehr\tJa"] {
+        #expect(text.contains(phrase))
+    }
+    #expect(!text.contains("trafficFilter"))
+    #expect(try plan.reviewText().contains(plan.request.display))
+}
+
+@Test func namesAreUntrustedAndClientDriftBlocksWrite() async throws {
+    var body = printRule
+    body["name"] = "Hi\nAktion\t\u{202e}Fake"
+    let plan = try create(body)
+    let text = try plan.firewallSummary()
+    #expect(!text.contains("\nAktion\t") && !text.contains("\u{202e}"))
+    let fake = Fake([page([]), page(zones), page([])])
+    await #expect(throws: Failure.self) { try await plan.execute(fake, now: { now }) }
+    #expect(fake.requests.map(\.operation) == ["getFirewallPolicies", "getFirewallZones", "getConnectedClientOverviewPage"])
+    #expect(fake.writes.isEmpty)
+}
+
+@Test func cannotApproveUnknownOrAmbiguousFilters() throws {
+    for (field, value) in [
+        ("source", ["zoneId": resource, "trafficFilter": ["type": "NEW"]] as Object),
+        ("action", ["type": "BLOCK", "future": true] as Object),
+        ("ipProtocolScope", ["ipVersion": "IPV4", "except": true] as Object)
+    ] {
+        var body = printRule
+        body[field] = value
+        #expect(throws: Failure.self) { try create(body).firewallSummary() }
+    }
+}
+
+@Test func updateAndDeleteDescribeTheActualRule() throws {
+    var input = patch()
+    var old = printRule
+    old["id"] = resource
+    old["action"] = ["type": "BLOCK"]
+    input["expected"] = ["getFirewallPolicies": [old], "getFirewallZones": zones] as Object
+    func summary() throws -> String { try Plan(input: input, target: target(), now: now).firewallSummary() }
+    #expect(try summary().contains("Protokollieren\tNein → Ja"))
+    input["operation"] = "updateFirewallPolicy"
+    var updated = printRule
+    updated["action"] = ["type": "REJECT"]
+    input["body"] = updated
+    #expect(try summary().contains("Blockieren · aktiv → Aktiv ablehnen · aktiv"))
+    input["operation"] = "deleteFirewallPolicy"
+    input["body"] = NSNull()
+    #expect(try summary().contains("Blockieren · aktiv"))
+    #expect(try summary().contains("Löschen ist dauerhaft"))
+}
+
+@Test func readWindowHasAnAbsoluteDeadline() throws {
+    let start = ContinuousClock.now
+    let window = ReadWindow(start: start)
+    #expect(window.remaining(at: start) == 600)
+    try window.check(at: start + .seconds(599))
+    #expect(window.remaining(at: start + .milliseconds(599999)) == 1)
+    #expect(throws: Failure.self) { try window.check(at: start + .seconds(600)) }
+    #expect(window.remaining(at: start + .seconds(601)) == 0)
+}
+
+@Test func sessionOnlyAcceptsReadsAndDescribesScope() throws {
+    let input: Object = ["version": apiVersion, "controller": controller, "siteId": site, "requests": [
+        ["operation": "getNetworksOverviewPage", "parameters": ["filter": "name.eq(Office)"],
+         "all": true, "details": true] as Object
+    ]]
+    let read = try ReadIntent("read", input, target: target())
+    #expect(read.summary.contains("alle Seiten mit Einzelkonfigurationen"))
+    #expect(read.summary.contains("filter\tname.eq(Office)"))
+    let lease = try ReadIntent("leases", ["version": apiVersion, "vlan": 30], target: target())
+    #expect(lease.summary.contains("VLAN 30"))
+    for action in ["apply", "apply-reviewed", "enroll", "test-approval"] {
+        #expect(throws: Failure.self) { try ReadIntent(action, input, target: target()) }
+    }
+    var write = input
+    write["requests"] = [["operation": "deleteFirewallPolicy", "parameters": ["firewallPolicyId": resource],
+                          "all": false, "details": false] as Object]
+    #expect(throws: Failure.self) { try ReadIntent("read", write, target: target()) }
+    for (name, route) in routes where route.method == "GET" {
+        #expect(!Read(name).summary.hasPrefix(name))
+    }
 }
 
 @Test func driftExpiryOrMissingPageBlocksWrite() async throws {
@@ -324,4 +422,41 @@ private func leaseFixture(_ response: Any) -> Fake {
     #expect(result["status"] as? String == "unverified")
     input["body"] = network(100)
     #expect(throws: Failure.self) { try Plan(input: input, target: console, now: now) }
+}
+
+@Test func reorderShowsBothSidesOfSystemRulesAndZonePair() throws {
+    var input = patch()
+    input["operation"] = "updateFirewallPolicyOrdering"
+    input["parameters"] = ["sourceFirewallZoneId": resource, "destinationFirewallZoneId": second]
+    input["expected"] = [
+        "getFirewallPolicies": [rule, ["id": second, "name": "Print"]], "getFirewallZones": zones,
+        "getFirewallPolicyOrdering": ["orderedFirewallPolicyIds":
+            ["beforeSystemDefined": [resource, second], "afterSystemDefined": [String]()]]
+    ] as Object
+    input["body"] = ["orderedFirewallPolicyIds":
+        ["beforeSystemDefined": [second, resource], "afterSystemDefined": [String]()]]
+    let text = try Plan(input: input, target: target(), now: now).firewallSummary()
+    #expect(text.contains("Von\t\"Office\"") && text.contains("Nach\t\"DMZ\""))
+    #expect(text.contains("Vor Systemregeln · bisher\t1. \"Office\" (\(resource)), 2. \"Print\""))
+    #expect(text.contains("Vor Systemregeln · neu\t1. \"Print\" (\(second)), 2. \"Office\""))
+    #expect(text.contains("Nach Systemregeln\tKeine"))
+}
+
+@Test func networkSelectorRequiresOneNameAndShowsTheAdditionalMAC() throws {
+    var input = patch()
+    var old = printRule
+    old["id"] = resource
+    old["source"] = ["zoneId": resource, "trafficFilter": [
+        "type": "NETWORK", "macAddressFilter": "02:00:00:00:00:01",
+        "networkFilter": ["matchOpposite": false, "networkIds": [site]] as Object
+    ] as Object] as Object
+    let network: Object = ["id": site, "name": "Studio", "vlanId": 20]
+    func summary(_ networks: [Object]) throws -> String {
+        input["expected"] = ["getFirewallPolicies": [old], "getFirewallZones": zones,
+                             "getNetworksOverviewPage": networks] as Object
+        return try Plan(input: input, target: target(), now: now).firewallSummary()
+    }
+    #expect(throws: Failure.self) { try summary([]) }
+    #expect(throws: Failure.self) { try summary([network, network]) }
+    #expect(try summary([network]).contains("Netze \"Studio\" · VLAN 20 (\(site)) UND MAC \"02:00:00:00:00:01\""))
 }

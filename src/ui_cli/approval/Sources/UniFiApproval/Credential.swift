@@ -6,7 +6,7 @@ import Security
 // File-based macOS Keychain items can be used by a locally signed command-line tool.
 // Only a device-bound envelope goes into this item. Secure Enclave key use requires
 // user presence independently of the login Keychain's ACL, including in clamshell mode.
-struct Credential: Codable {
+struct Credential: Codable, Equatable {
     let target: Target
     // Missing on the original Touch ID-only envelopes. Never silently migrate their ACL.
     private let protection: String?

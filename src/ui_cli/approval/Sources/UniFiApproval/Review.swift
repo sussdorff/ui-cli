@@ -1,11 +1,11 @@
 import AppKit
 import Foundation
 
-private func safeDisplay(_ text: String) -> String {
+func safeDisplay(_ text: String) -> String {
     // Keep controls and invisible direction changes out of trusted labels and JSON.
     text.unicodeScalars.map { scalar in
-        if scalar == "\n" { return "\n" }
-        if CharacterSet.controlCharacters.contains(scalar) ||
+        if scalar == "\n" || scalar == "\t" { return String(scalar) }
+        if CharacterSet.controlCharacters.contains(scalar) || CharacterSet.newlines.contains(scalar) ||
             scalar.properties.generalCategory == .format {
             return String(format: "\\u{%04X}", scalar.value)
         }
@@ -37,43 +37,15 @@ extension Plan {
         if let clients = expected["affectedClients"] as? [Object] {
             return "DHCP range · \(clients.count) connected clients in changed addresses"
         }
-        if let body = request.body, let action = body["action"] as? Object,
-           let type = action["type"] as? String, ["ALLOW", "REJECT", "BLOCK"].contains(type) {
-            return "\(request.operation) · \(type)"
-        }
-        return request.operation
-    }
-
-    private func policySummary() throws -> String? {
-        guard request.operation.hasSuffix("FirewallPolicy"),
-              let zones = expected["getFirewallZones"] as? [Object] else { return nil }
-        var policy = request.body ?? previous ?? [:]
-        if request.method == "PATCH" {
-            policy = (previous ?? [:]).merging(policy) { _, new in new }
-        }
-        func compact(_ value: Any) throws -> String {
-            String(decoding: try encoded(value), as: UTF8.self)
-        }
-        var lines: [String] = []
-        for field in ["name", "enabled", "action", "source", "destination", "ipProtocolScope"] {
-            guard let value = policy[field] else { continue }
-            if ["source", "destination"].contains(field),
-               let endpoint = value as? Object, let id = endpoint["zoneId"] as? String,
-               let name = zones.first(where: { $0["id"] as? String == id })?["name"] as? String {
-                let filter = try endpoint["trafficFilter"].map(compact) ?? "entire zone"
-                lines.append("\(field)  \(try compact(name)) · \(filter)")
-            } else {
-                lines.append("\(field)  \(try compact(value))")
-            }
-        }
-        guard !lines.isEmpty else { return nil }
-        return (request.method == "DELETE" ? "Policy to delete\n" : "Policy overview\n") +
-            lines.joined(separator: "\n")
+        let titles = ["createFirewallPolicy": "Firewall-Regel erstellen", "updateFirewallPolicy": "Firewall-Regel ändern",
+                      "patchFirewallPolicy": "Firewall-Regel ändern", "deleteFirewallPolicy": "Firewall-Regel löschen",
+                      "updateFirewallPolicyOrdering": "Firewall-Regeln verschieben", "createFirewallZone": "Firewall-Zone erstellen",
+                      "deleteFirewallZone": "Firewall-Zone löschen", "updateFirewallZone": "Firewall-Zone ändern"]
+        return titles[request.operation] ?? request.operation
     }
 
     func reviewText() throws -> String {
         var sections: [String] = []
-        if let policy = try policySummary() { sections.append(policy) }
         if let before = previous, let body = request.body {
             let changes = try fieldsChanged(from: before, to: body)
             if !changes.isEmpty {
@@ -111,40 +83,120 @@ extension Plan {
     }
 }
 
+extension Read {
+    var summary: String {
+        let titles = [
+            "getCountries": "Länder", "getDpiApplications": "Anwendungen", "getDpiApplicationCategories": "Anwendungskategorien",
+            "getInfo": "UniFi-Version", "getPendingDevicePage": "Neue Geräte", "getSiteOverviewPage": "Alle sichtbaren Standorte",
+            "getConnectedClientOverviewPage": "Verbundene Geräte mit Namen und Adressen",
+            "getConnectedClientDetails": "Gerätedetails und Adressen", "getDeviceTagPage": "Gerätegruppen",
+            "getAdoptedDeviceOverviewPage": "Verwaltete Geräte", "getAdoptedDeviceDetails": "Gerätedetails",
+            "getAdoptedDeviceLatestStatistics": "Gerätestatistik", "getNetworksOverviewPage": "Netzwerke und VLANs",
+            "getNetworkDetails": "Netzwerkkonfiguration", "getNetworkReferences": "Netzwerkverweise",
+            "getFirewallPolicies": "Firewall-Regeln", "getFirewallPolicy": "Firewall-Regel",
+            "getFirewallPolicyOrdering": "Reihenfolge der Firewall-Regeln", "getFirewallZones": "Firewall-Zonen",
+            "getFirewallZone": "Firewall-Zone", "getTrafficMatchingLists": "Adress- und Portlisten",
+            "getTrafficMatchingList": "Adress- oder Portliste", "getDnsPolicyPage": "DNS-Regeln",
+            "getDnsPolicy": "DNS-Regel", "getAclRulePage": "Zugriffsregeln", "getAclRule": "Zugriffsregel",
+            "getAclRuleOrdering": "Reihenfolge der Zugriffsregeln", "getGuests": "Gastzugänge", "getGuest": "Gastzugang",
+            "getVoucher": "Zugangsgutschein", "getVouchers": "Zugangsgutscheine", "getRadiusProfileOverviewPage": "RADIUS-Profile",
+            "getLagPage": "Portbündel", "getLag": "Portbündel", "getMcLagDomainPage": "MC-LAG-Domänen",
+            "getMcLagDomain": "MC-LAG-Domäne", "getSwitchStackPage": "Switch-Stacks", "getSwitchStack": "Switch-Stack",
+            "getVpnServerPage": "VPN-Server", "getSiteToSiteVpnTunnelPage": "VPN-Tunnel zwischen Standorten",
+            "getWansOverviewPage": "Internetzugänge", "getWifiBroadcastPage": "WLANs", "getWifiBroadcastDetails": "WLAN-Konfiguration"
+        ]
+        let scope = all ? "alle Seiten" : "eine Abfrage"
+        let lines = parameters.sorted { $0.key < $1.key }.map { "\($0.key)\t\($0.value)" }
+        return ([titles[operation] ?? operation, scope + (details ? " mit Einzelkonfigurationen" : "")] + lines)
+            .joined(separator: "\n")
+    }
+}
+
 @MainActor
 enum Review {
-    // Only an explicit apply opens this read-only review of the proposed change.
+    private static let application: NSApplication = {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        app.finishLaunching()
+        return app
+    }()
+
     static func approve(_ plan: Plan) throws {
-        let application = NSApplication.shared
-        application.setActivationPolicy(.regular)
-        application.finishLaunching()
+        let details = try plan.reviewText()
+        try show(title: plan.reviewTitle, target: plan.target,
+                 note: "Eine Änderung · \(plan.fingerprint.prefix(12)) · macOS fragt anschließend getrennt nach.",
+                 summary: plan.firewall ? try plan.firewallSummary() : details,
+                 details: plan.firewall ? details : nil, write: true)
+    }
+
+    static func show(title: String, target: Target, note: String, summary: String, details: String?,
+                     write: Bool = false, window: ReadWindow? = nil) throws {
+        let app = application
         let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = plan.reviewTitle
-        alert.informativeText = """
-        \(plan.target.controller)
-        Site: \(plan.target.siteId)
-        One change · \(plan.fingerprint.prefix(12))
-        """
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Continue to macOS")
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 580, height: 380))
-        scroll.hasVerticalScroller = true
-        scroll.borderType = .bezelBorder
-        let text = NSTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
-        text.isEditable = false
-        text.isSelectable = true
-        text.isRichText = false
-        text.isVerticallyResizable = true
-        text.textContainer?.widthTracksTextView = true
-        text.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        text.string = try plan.reviewText()
-        scroll.documentView = text
-        alert.accessoryView = scroll
+        alert.alertStyle = write ? .warning : .informational
+        alert.messageText = title
+        let heading = "\(target.controller)\nStandort · \(target.siteId)\n\n"
+        alert.informativeText = heading + note
+        alert.addButton(withTitle: "Ablehnen")
+        alert.addButton(withTitle: write ? "Weiter zu macOS" : "Einmal lesen").keyEquivalent = ""
+        var countdown: Timer?
+        if let window {
+            alert.addButton(withTitle: "Sitzung sperren").keyEquivalent = ""
+            let timer = Timer(timeInterval: 1, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    let seconds = window.remaining()
+                    if seconds == 0 { NSApp.abortModal() }
+                    alert.informativeText = heading + String(
+                        format: "Nur lesen · Sitzung noch %d:%02d min", seconds / 60, seconds % 60
+                    )
+                }
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            countdown = timer
+        }
+        defer { countdown?.invalidate() }
+        let tabs = NSTabView(frame: NSRect(x: 0, y: 0, width: 580, height: 355))
+        func tab(_ title: String, _ body: String, technical: Bool) {
+            let item = NSTabViewItem(identifier: title)
+            item.label = title
+            let scroll = NSScrollView(frame: tabs.contentRect)
+            scroll.hasVerticalScroller = true
+            let text = NSTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
+            text.isEditable = false
+            text.isSelectable = true
+            text.isVerticallyResizable = true
+            text.textContainerInset = NSSize(width: 8, height: 8)
+            text.textContainer?.widthTracksTextView = true
+            let style = NSMutableParagraphStyle()
+            style.paragraphSpacing = 7
+            style.tabStops = [NSTextTab(textAlignment: .left, location: 150)]
+            style.lineBreakMode = .byWordWrapping
+            let formatted = NSMutableAttributedString()
+            for line in safeDisplay(body).components(separatedBy: "\n") {
+                let row = NSMutableAttributedString(string: line + "\n", attributes: [
+                    .foregroundColor: NSColor.labelColor, .paragraphStyle: style,
+                    .font: technical ? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular) : NSFont.systemFont(ofSize: 14)
+                ])
+                if !technical, let end = line.firstIndex(of: "\t") {
+                    row.addAttribute(.font, value: NSFont.boldSystemFont(ofSize: 14),
+                                     range: NSRange(line.startIndex..<end, in: line))
+                }
+                formatted.append(row)
+            }
+            text.textStorage?.setAttributedString(formatted)
+            scroll.documentView = text
+            item.view = scroll
+            tabs.addTabViewItem(item)
+        }
+        tab("Übersicht", summary, technical: false)
+        if let details { tab("Technische Details", details, technical: true) }
+        alert.accessoryView = tabs
         alert.window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .canJoinAllApplications]
-        application.activate()
-        guard alert.runModal() == .alertSecondButtonReturn else {
-            throw Failure("Review cancelled. No write sent.")
+        app.activate()
+        let choice = alert.runModal()
+        if window != nil && choice == .alertThirdButtonReturn { exit(0) }
+        guard choice == .alertSecondButtonReturn else {
+            throw Failure("Review cancelled. No request sent.")
         }
     }
 }

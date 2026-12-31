@@ -441,7 +441,13 @@ def add_rule(
         }
     network = Network()
     op = "createFirewallPolicy"
-    state = plans.snapshot(network, op, {}, networks=not src_zone or not dst_zone)
+    state = plans.snapshot(
+        network,
+        op,
+        {},
+        networks=not src_zone or not dst_zone,
+        hosts=tuple(ip for ip in (src, dst) if ip),
+    )
     body: Object = {
         "name": name.strip(),
         "action": {"type": action},

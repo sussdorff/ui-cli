@@ -57,6 +57,10 @@ def state(monkeypatch):
     data = deepcopy(
         {
             "getFirewallZones": ZONES,
+            "getConnectedClientOverviewPage": [
+                {"id": PEER, "name": "Printer", "ipAddress": "192.168.2.120", "uptime": 30},
+                {"id": LAST, "name": "Other", "ipAddress": "192.168.2.121"},
+            ],
             "getNetworksOverviewPage": NETWORKS,
             "getFirewallPolicies": [RULE],
             "getFirewallPolicyOrdering": ORDER,
@@ -103,6 +107,9 @@ def test_add_resolves_hosts_and_only_writes_a_private_plan(state, tmp_path):
     plan = json.loads(out.read_bytes())
     assert plan["operation"] == "createFirewallPolicy"
     assert plan["expected"]["getNetworksOverviewPage"] == NETWORKS
+    assert plan["expected"]["ruleClients"] == [
+        {"id": PEER, "name": "Printer", "ipAddress": "192.168.2.120"}
+    ]
     rule = plan["body"]
     assert rule["action"] == {"type": "ALLOW", "allowReturnTraffic": True}
     assert rule["loggingEnabled"] and rule["enabled"]
@@ -213,3 +220,19 @@ def test_disable_is_put_logging_is_patch_and_rollback_checks_live_result(state):
         plans.rollback(Network(), receipt)
     state["getFirewallPolicies"] = [after]
     assert plans.rollback(Network(), receipt)["body"] == plans.policy_body(RULE)
+
+
+def test_zone_and_existing_network_filters_include_names_in_review(state):
+    state["getNetworksOverviewPage"] = [{"id": LAN, "name": "Office", "vlanId": 20}]
+    state["getFirewallPolicies"][0]["source"]["trafficFilter"] = {
+        "type": "NETWORK",
+        "networkFilter": {"matchOpposite": False, "networkIds": [LAN]},
+    }
+    network = Network()
+    for operation, params, body in [
+        ("deleteFirewallPolicy", {"firewallPolicyId": POLICY}, None),
+        ("patchFirewallPolicy", {"firewallPolicyId": POLICY}, {"loggingEnabled": True}),
+        ("createFirewallZone", {}, {"name": "Print", "networkIds": [LAN]}),
+    ]:
+        plan = plans.prepare(network, operation, params, body)
+        assert plan["expected"]["getNetworksOverviewPage"] == state["getNetworksOverviewPage"]

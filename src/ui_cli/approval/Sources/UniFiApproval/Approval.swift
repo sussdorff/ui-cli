@@ -1,9 +1,12 @@
 import CryptoKit
 import Foundation
 
-@main
 struct UniFiApproval {
-    static func main() async {
+    @MainActor static func run() async {
+        if CommandLine.arguments.dropFirst() == ["read-session"] {
+            await ReadSession.serve()
+            return
+        }
         do {
             var bytes = Data()
             while bytes.count <= 8_388_608,
@@ -36,7 +39,7 @@ struct UniFiApproval {
 
     static func status(_ state: Credential.Capabilities, record: Credential?) -> Object {
         var result: Object = [
-            "helperVersion": apiVersion, "approvalPolicy": Credential.policyName,
+            "helperVersion": apiVersion, "reviewVersion": 2, "approvalPolicy": Credential.policyName,
             "secureEnclave": state.secureEnclave, "ownerAuthentication": state.ownerAuthentication,
             "ownerAuthenticationStatus": state.ownerStatus, "approvalReady": state.ready,
             "touchID": state.touchID, "biometryStatus": state.biometryStatus,
@@ -71,38 +74,15 @@ struct UniFiApproval {
         switch action {
         case "status":
             return status(Credential.capabilities(), record: record)
-        case "read", "apply", "leases":
+        case "apply", "apply-reviewed":
             guard let record else { throw Failure("Run ui api enroll --key-stdin first.") }
             guard !record.needsReenrollment else { throw Failure(Credential.upgrade) }
             let target = record.target
-            if action == "leases" {
-                let check = try LeaseCheck(input)
-                let context = try await Credential.authenticate(
-                    reason: "Read DHCP leases, networks and connected clients for VLAN \(check.vlan) " +
-                        "on \(target.controller) · site \(target.siteId)"
-                )
-                defer { context.invalidate() }
-                let console = Console(target, key: try record.open(context: context))
-                return try await check.fetch(console, target)
-            }
-            try target.check(input)
-            if action == "read" {
-                guard let entries = input["requests"] as? [Object], (1...16).contains(entries.count)
-                else { throw Failure("Expected a limited batch of reads.") }
-                let reads = try entries.map { try Read(input: $0, target: target) }
-                let operations = reads.map(\.operation).joined(separator: ", ")
-                let context = try await Credential.authenticate(reason: "Read \(target.controller): \(operations)")
-                defer { context.invalidate() }
-                let console = Console(target, key: try record.open(context: context))
-                var values: [Any] = []
-                for read in reads { values.append(try await read.fetch(console, target)) }
-                return ["results": values]
-            }
             let plan = try Plan(input: input, target: target, fingerprint: fingerprint)
             try await Review.approve(plan)
             try plan.checkTime()
             let context = try await Credential.authenticate(
-                reason: "Approve \(plan.request.operation) on \(target.controller) · \(plan.fingerprint.prefix(12))"
+                reason: "Einmal bestätigen · \(plan.reviewTitle) · \(target.controller) · \(plan.fingerprint.prefix(12))"
             )
             defer { context.invalidate() }
             let console = Console(target, key: try record.open(context: context))

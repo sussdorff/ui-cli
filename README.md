@@ -169,8 +169,11 @@ key in a 1Password vault outside the agent's reach. Supply it once through
 private redirected input, such as a T3 Code secret card. The Mac helper stores
 a Secure Enclave protected copy. Approve each change in the
 macOS system dialog with your Mac login password, even with the lid closed.
-Touch ID is optional. Reads also request approval unless you configure a
-separate read-only credential.
+Touch ID is optional. Review each protected read in a native window.
+The helper can reuse Mac authentication for up to ten minutes for reads only.
+Run **ui api lock** to end the session. A separately configured read-only
+credential still bypasses the read dialog. After updating the CLI, rebuild
+the helper with **ui api install-helper**.
 
 ```bash
 ui api operations --group firewall

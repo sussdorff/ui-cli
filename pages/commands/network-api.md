@@ -79,9 +79,36 @@ If **helperUpdateRequired** is true, rebuild with **ui api install-helper**.
 If **reenrollmentRequired** is true, repeat the enrollment command. The old
 envelope remains until the new credential has passed verification.
 
+### Approve reads and lock the session
+
+Update the CLI and run **ui api install-helper** together. The new helper
+accepts the existing password-capable enrollment. No key rotation is needed.
+Read **ui api status** for **reviewVersion** (2) and **readSessionSeconds**.
+Zero means there is no active read authorization.
+
+1. Check the controller, site, requested data, filters and page scope. One
+   decision covers the listed batch, including any indicated detail lookups.
+   **Ablehnen** cancels. **Einmal lesen** approves that batch only.
+2. On the first approved read, macOS requests authentication. The local
+   helper retains the authentication context in memory for up to ten minutes
+   from authentication. Further reads still require a click. They never
+   extend the deadline. The helper opens the encrypted key for each read.
+   macOS can require fresh authentication sooner. If that happens, start
+   another review.
+3. Choose **Sitzung sperren** in a subsequent read window or run **ui api
+   lock** to stop the session. Locking the desktop, switching users or
+   sleeping also ends it. A concurrent read during review is refused.
+   After an interruption, check the session status before requesting data.
+
+A native button cannot prove human presence if another app can operate the
+desktop through Accessibility. Keep desktop automation permissions away
+from untrusted tools. Each write and enrollment still requires fresh macOS
+authentication. The read session only sends GET requests. It uses the same
+enrolled key as writes, so this restriction is enforced by the helper.
+
 ### Optional unattended reads
 
-By default, the helper requests Mac approval once per batch of reads. To let an
+The optional read key bypasses the session and its per-batch dialog. To let an
 agent inspect the site independently, configure the following **only if you
 have independently verified read-only permission on the console**.
 
@@ -134,9 +161,26 @@ ui api firewall add "Print service" --src 192.0.2.10 --dst 198.51.100.40 \
 ui api apply "$HOME/print.plan.json"
 ```
 
-The preview includes a SHA-256 fingerprint. The native window shows its prefix,
-the controller, site, requested operation and exact outgoing request. Compare
-them with the intended change. A saved plan reports **needs_approval**.
+The CLI keeps machine-readable JSON output. In the native **Übersicht** tab,
+check the controller, site, source, destination, ports, protocol, exclusions,
+action and enabled state. Updates show old and new values. The configured
+action alone does not determine reachability because rule order matters.
+**Technische Details** shows the exact request, prior state and review ID.
+Network filters and zone membership require a unique name for every
+referenced network. Planning can ask for an additional read to resolve
+these names. The helper checks the snapshot again before writing.
+For a reorder, compare the numbered lists labelled **bisher** and **neu**
+on each side of the system rules. If a material selector cannot be
+described safely, the helper refuses the write. Use the UniFi console to inspect unsupported rules.
+
+For an address-based **firewall add**, the read batch includes connected
+clients. Only matching IDs, names and IP addresses enter the saved plan.
+A unique name helps identify the current device. The IP remains the rule
+target. Before sending, the helper compares those identities and the
+firewall snapshot with the controller and stops if they changed.
+
+The preview includes a SHA-256 fingerprint. Compare its prefix with the
+native review. A saved plan reports **needs_approval**.
 Cancelling either the review or system authentication stops the
 write. An approval authorizes one request. It cannot authorize a second change.
 Plans expire after ten minutes. Create a fresh plan if the previous state has
