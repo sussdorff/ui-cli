@@ -215,7 +215,8 @@ def test_helper_does_not_inherit_vault_access_and_old_build_is_detected(monkeypa
     monkeypatch.setattr(client.sys, "platform", "darwin")
     monkeypatch.setenv("OP_SERVICE_ACCOUNT_TOKEN", "test-only")
     monkeypatch.setenv("UNIFI_NETWORK_READ_KEY", "test-only")
-    run = Mock(return_value=Mock(returncode=0, stdout=b'{"touchID":false,"enrolled":false}'))
+    previous = {"approvalPolicy": "deviceOwnerAuthentication", "enrollmentInput": "key-stdin"}
+    run = Mock(return_value=Mock(returncode=0, stdout=json.dumps(previous).encode()))
     monkeypatch.setattr(client.subprocess, "run", run)
     status = client.native("status", {})
     assert status["helperUpdateRequired"] is True
@@ -329,3 +330,44 @@ def test_declined_approval_leaves_no_receipt_and_unknown_result_is_nonzero(
     assert reply.exit_code == 2
     assert json.loads(reply.stdout)["status"] == "unknown"
     assert native.call_count == 2
+
+
+def test_session_uses_one_private_socket_and_never_promotes_writes(monkeypatch, tmp_path):
+    import socket
+    import threading
+
+    # Use a short relative address even under long macOS temporary paths.
+    monkeypatch.chdir(tmp_path)
+    helper = Path("helper")
+    helper.touch()
+    monkeypatch.setattr(client, "helper_path", lambda: helper)
+    monkeypatch.setattr(client.sys, "platform", "darwin")
+    seen = []
+
+    def serve(listener):
+        with listener:
+            for answer in ({"results": [1]}, {"readSessionSeconds": 90}, {"locked": True}):
+                with listener.accept()[0] as peer, peer.makefile("rb") as stream:
+                    seen.append(json.load(stream))
+                    peer.sendall(json.dumps(answer).encode())
+
+    def launch(args, **options):
+        assert args == [helper, "read-session"]
+        assert set(options["env"]) == {"HOME", "PATH"}
+        assert options["stdin"].family == socket.AF_UNIX
+        assert Path("reads-v2.sock").stat().st_mode & 0o777 == 0o600
+        threading.Thread(target=serve, args=(options["stdin"].dup(),), daemon=True).start()
+
+    start = Mock(side_effect=launch)
+    monkeypatch.setattr(client.subprocess, "Popen", start)
+    assert client.native("lock", {}) == {"locked": True}
+    start.assert_not_called()
+    assert client.native("read", {"requests": []}) == {"results": [1]}
+    assert client._session("status", {}) == {"readSessionSeconds": 90}
+    assert client.native("lock", {}) == {"locked": True}
+    assert [item["action"] for item in seen] == ["read", "status", "lock"]
+    start.assert_called_once()
+    run = Mock(return_value=Mock(returncode=0, stdout=b'{"status":"verified"}'))
+    monkeypatch.setattr(client.subprocess, "run", run)
+    client.native("apply", {})
+    assert run.call_args.args[0] == [helper, "apply-reviewed"]

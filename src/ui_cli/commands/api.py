@@ -129,6 +129,13 @@ def status() -> None:
     emit(info)
 
 
+@app.command("lock")
+@command
+def lock() -> None:
+    """End the local read session, including any pending read review."""
+    emit(native("lock", {}))
+
+
 @app.command("install-helper")
 @command
 def install() -> None:

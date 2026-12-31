@@ -4,7 +4,9 @@ import json
 import os
 import platform
 import re
+import socket
 import ssl
+import stat
 import subprocess
 import sys
 import tempfile
@@ -117,8 +119,66 @@ def install_helper() -> Object:
         except subprocess.CalledProcessError:
             raise NetworkError("Helper build failed. Check Xcode Command Line Tools.") from None
         binary.chmod(0o700)
+        _session("lock", {})
         binary.replace(dest)
     return {"installed": str(dest), "version": catalog()["version"]}
+
+
+def _session(action: str, message: Object) -> Object:
+    """One local connection per decision. The helper owns authentication and HTTP."""
+    import fcntl
+
+    folder = helper_path().parent
+    endpoint = folder / "reads-v2.sock"
+    start = action in {"read", "leases"}
+    inactive = {"locked": True} if action == "lock" else {"readSessionSeconds": 0}
+    with socket.socket(socket.AF_UNIX) as peer:
+        # Only serialize startup. An explicit lock must also interrupt a pending review.
+        directory = os.open(folder, os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(directory)
+            if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                raise NetworkError("Unsafe approval helper directory.")
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            if not start and not endpoint.exists():
+                return inactive
+            try:
+                peer.connect(str(endpoint))
+            except FileNotFoundError, ConnectionRefusedError:
+                if not start:
+                    return inactive
+                if endpoint.exists():
+                    if not stat.S_ISSOCK(endpoint.lstat().st_mode):
+                        raise NetworkError("Invalid read session endpoint.")
+                    endpoint.unlink()
+                with socket.socket(socket.AF_UNIX) as listener:
+                    listener.bind(str(endpoint))
+                    endpoint.chmod(0o600)
+                    listener.listen(4)
+                    subprocess.Popen(
+                        [helper_path(), "read-session"],
+                        stdin=listener,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        start_new_session=True,
+                        env={"HOME": str(Path.home()), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"},
+                    )
+                    peer.connect(str(endpoint))
+        finally:
+            os.close(directory)
+        peer.settimeout(610 if start else 5)
+        peer.sendall(plan_bytes({"action": action, "input": message}))
+        peer.shutdown(socket.SHUT_WR)
+        with peer.makefile("rb") as stream:
+            try:
+                reply = json.load(stream)
+            except ValueError, RecursionError:
+                raise NetworkError("Read session ended. Check ui api status.") from None
+        if not isinstance(reply, dict):
+            raise NetworkError("Invalid read session response.")
+        if "error" in reply:
+            raise NetworkError(reply["error"])
+        return reply
 
 
 def native(action: str, message: Object) -> Object:
@@ -126,8 +186,15 @@ def native(action: str, message: Object) -> Object:
         raise NetworkError("Run 'ui api install-helper' on a Mac with Secure Enclave first.")
     # No PATH lookup, secrets, proxy settings or loader overrides from the CLI environment.
     try:
+        if action in {"read", "leases", "lock"}:
+            return _session(action, message)
+        if action == "enroll":
+            _session("lock", {})
         with ExitStack() as stack:
-            args: list[str | Path] = [helper_path(), action]
+            args: list[str | Path] = [
+                helper_path(),
+                "apply-reviewed" if action == "apply" else action,
+            ]
             descriptors: tuple[int, ...] = ()
             if action == "enroll":
                 if sys.stdin is None or sys.stdin.isatty():
@@ -167,10 +234,13 @@ def native(action: str, message: Object) -> Object:
     if action == "status" and (
         reply.get("approvalPolicy") != "deviceOwnerAuthentication"
         or reply.get("enrollmentInput") != "key-stdin"
+        or reply.get("reviewVersion") != 2
     ):
         reply["approvalReady"] = False
         reply["helperUpdateRequired"] = True
         reply["approvalHint"] = "Run 'ui api install-helper' to update Mac approval and setup."
+    elif action == "status":
+        reply["readSessionSeconds"] = _session("status", {})["readSessionSeconds"]
     return reply
 
 

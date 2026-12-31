@@ -26,7 +26,12 @@ FIREWALL_ORDER = "updateFirewallPolicyOrdering"
 
 
 def snapshot(
-    network: Network, operation: str, params: dict[str, str], *, networks: bool = False
+    network: Network,
+    operation: str,
+    params: dict[str, str],
+    *,
+    networks: bool = False,
+    hosts: tuple[str, ...] = (),
 ) -> Object:
     """Check all rules and zones together, including both halves of a zone-pair order."""
     spec = describe(operation)
@@ -38,6 +43,10 @@ def snapshot(
         ]
         if operation == FIREWALL_ORDER:
             reads.append(read_request("getFirewallPolicyOrdering", network.site, params))
+        if hosts:
+            reads.append(
+                read_request("getConnectedClientOverviewPage", network.site, all_pages=True)
+            )
         if networks:
             reads.append(
                 read_request("getNetworksOverviewPage", network.site, all_pages=True, details=True)
@@ -55,7 +64,15 @@ def snapshot(
     if not reads:
         return {}
     values = network.batch(reads)
-    return {read["operation"]: value for read, value in zip(reads, values, strict=True)}
+    state = {read["operation"]: value for read, value in zip(reads, values, strict=True)}
+    if hosts:
+        # Keep only the identities used in the dialog, never the full client list.
+        state["ruleClients"] = [
+            {field: row[field] for field in ("id", "name", "ipAddress") if field in row}
+            for row in state.pop("getConnectedClientOverviewPage")
+            if row.get("ipAddress") in hosts
+        ]
+    return state
 
 
 def previous(operation: str, params: dict[str, str], expected: Object) -> Object | None:
@@ -106,6 +123,21 @@ def prepare(
     if operation == "updateNetwork" and body and "affectedClients" not in expected:
         dhcp.check_clients(network, expected, body)
     prior = previous(operation, args, expected)
+    if (
+        operation.endswith(("FirewallPolicy", "FirewallZone"))
+        and "getNetworksOverviewPage" not in expected
+    ):
+        # A removal can refer to a network only in the old rule. Resolve both sides.
+        sides = [obj for obj in (prior, body) if obj]
+        if any(obj.get("networkIds") for obj in sides) or any(
+            ((obj.get(side) or {}).get("trafficFilter") or {}).get("type") == "NETWORK"
+            for obj in sides
+            for side in ("source", "destination")
+        ):
+            op = "getNetworksOverviewPage"
+            expected[op] = network.batch(
+                [read_request(op, network.site, all_pages=True, details=True)]
+            )[0]
     if operation == FIREWALL_ORDER and prior and body:
         validate_order(prior, body)
     return {

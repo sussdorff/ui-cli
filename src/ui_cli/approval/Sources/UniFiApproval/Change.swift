@@ -78,6 +78,9 @@ extension Plan {
     func validateExpectations() throws {
         var names = Set(checks.map(\.operation))
         if try dhcpChanged() { names.insert("affectedClients") }
+        if request.operation == "createFirewallPolicy", expected["ruleClients"] != nil {
+            names.insert("ruleClients")
+        }
         guard names == Set(expected.keys) else { throw Failure("Missing or unexpected preconditions.") }
         if firewall {
             guard expected["getFirewallPolicies"] is [Object], expected["getFirewallZones"] is [Object]
@@ -101,6 +104,20 @@ extension Plan {
             guard let snapshot = expected[read.operation], try same(live, snapshot) else {
                 throw Failure("State changed since planning (\(read.operation)). No write sent.")
             }
+        }
+        if let clients = expected["ruleClients"] {
+            let live = try await Read("getConnectedClientOverviewPage", all: true).fetch(client, target)
+            let hosts = ["source", "destination"].compactMap { key -> String? in
+                guard let side = request.body?[key] as? Object,
+                      let traffic = side["trafficFilter"] as? Object,
+                      let filter = traffic["ipAddressFilter"] as? Object,
+                      let items = filter["items"] as? [Object], items.count == 1 else { return nil }
+                return items[0]["value"] as? String
+            }
+            guard let rows = live as? [Object] else { throw Failure("Cannot verify client names.") }
+            let relevant = rows.filter { hosts.contains($0["ipAddress"] as? String ?? "") }
+                .map { $0.filter { ["id", "name", "ipAddress"].contains($0.key) } }
+            guard try same(relevant, clients) else { throw Failure("Device identity changed. Review again.") }
         }
         if try dhcpChanged() {
             let live = try await Read("getConnectedClientOverviewPage", all: true).fetch(client, target)

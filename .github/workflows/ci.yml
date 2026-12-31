@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test the macOS approval helper without a controller or an enrolled key
         run: swift test --package-path src/ui_cli/approval
+      - name: Check that the helper completes after modal review
+        working-directory: src/ui_cli/approval
+        run: |
+          swiftc -parse-as-library Sources/UniFiApproval/Main.swift Tests/Lifecycle.swift -o "$RUNNER_TEMP/lifecycle"
+          test "$("$RUNNER_TEMP/lifecycle")" = completed
 
   test:
     runs-on: ubuntu-latest
